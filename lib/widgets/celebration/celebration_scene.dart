@@ -43,7 +43,7 @@ enum CelebrationStage { cake, party }
 
 /// État animé d'une célébration : gâteau et bougies à souffler, puis feux
 /// d'artifice et confettis. Même mise en scène que la page web
-/// (hosting/s.js). Avance avec [tick] ; se dessine avec [CelebrationPainter].
+/// dans l'app. Avance avec [tick] ; se dessine avec [CelebrationPainter].
 class CelebrationScene extends ChangeNotifier {
   CelebrationScene({required this.palette, int? seed})
       : _random = math.Random(seed) {

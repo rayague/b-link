@@ -30,7 +30,8 @@ français et en anglais, thèmes clair et sombre.
 
 | | |
 |---|---|
-| **Surprise** | Un lien qui s'ouvre **sans installer l'app** : un cadeau, des bougies à souffler (au doigt ou au micro), un feu d'artifice et votre message. Le contenu est dans le lien : rien n'est enregistré. |
+| **Surprise** | Un lien qui s'ouvre **sans installer l'app**, en **vraie 3D** : un cadeau à ouvrir, votre message lu au fil du défilement parmi les lanternes, le prénom écrit dans le ciel, des bougies à souffler (au doigt ou au micro) et un feu d'artifice. Le contenu est dans le lien : rien n'est enregistré. |
+| **Avatars 3D** | 33 visages animés, 5 couleurs de peau, 8 fonds, pour soi, pour ses proches et pour signer une surprise. Un avatar est un simple code, jamais une image envoyée. |
 | **Rappels** | Notification à l'heure choisie, du jour même à un mois avant, et une relance le soir si rien n'a été envoyé. |
 | **Widget** | Le prochain anniversaire sur l'écran d'accueil Android, juste même sans ouvrir l'app. |
 | **Souhaité / oublié** | Noté après chaque envoi ; les oublis des trois derniers jours restent rattrapables. |
@@ -64,9 +65,15 @@ français et en anglais, thèmes clair et sombre.
 
 ## Captures d'écran
 
-| Composer une surprise | Souffler les bougies | La fête | Bienvenue |
-|---|---|---|---|
-| <img src="Docs/screenshots/surprise_light.png" width="180"> | <img src="Docs/screenshots/celebration_light.png" width="180"> | <img src="Docs/screenshots/party_light.png" width="180"> | <img src="Docs/screenshots/onboarding_light.png" width="180"> |
+**La surprise, telle que le proche la vit dans son navigateur :**
+
+| Le cadeau | Le message | Son prénom dans le ciel | Les bougies | La fête |
+|---|---|---|---|---|
+| <img src="Docs/screenshots/surprise_web_gift.jpg" width="150"> | <img src="Docs/screenshots/surprise_web_message.jpg" width="150"> | <img src="Docs/screenshots/surprise_web_sky.jpg" width="150"> | <img src="Docs/screenshots/surprise_web_cake.jpg" width="150"> | <img src="Docs/screenshots/surprise_web_party.jpg" width="150"> |
+
+| Composer une surprise | Choisir un avatar | Bienvenue |
+|---|---|---|
+| <img src="Docs/screenshots/surprise_light.png" width="180"> | <img src="Docs/screenshots/avatar_picker_light.png" width="180"> | <img src="Docs/screenshots/onboarding_light.png" width="180"> |
 
 | Accueil (sombre) | Prochain anniversaire | Contacts | Profil |
 |---|---|---|---|
@@ -117,6 +124,7 @@ flutter build apk --release
 |---|---|
 | Analyse et tests de l'app | `flutter analyze` puis `flutter test` |
 | Cloud Functions | `cd functions && npm ci && npm test` |
+| Page surprise (sources dans `web/surprise`) | `cd web && npm ci && npm test && npm run build`, puis `node tools/check.mjs` (parcours complet dans Chrome) |
 | Règles Firestore et Storage (émulateur, JDK 21) | `cd test_rules && npm ci && npm test` |
 | Tests de fumée sur un appareil branché | `flutter test integration_test` |
 
@@ -179,3 +187,11 @@ jumeau » et « vœu reçu », recalcul de la constellation toutes les 6 heures.
 - [Build Android et signature](Docs/Android.md)
 - [iOS](Docs/iOS.md)
 - [Publication](Docs/RELEASE.md)
+
+## Crédits
+
+- Visages des avatars : [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
+  de Microsoft, licence MIT ([texte](assets/avatars/LICENSE.txt)).
+- Page surprise : [three.js](https://threejs.org) (MIT) et
+  [GSAP](https://gsap.com) (licence standard gratuite) ; police
+  [Young Serif](https://github.com/noirblancrouge/YoungSerif) (OFL).

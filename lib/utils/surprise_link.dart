@@ -1,9 +1,11 @@
 import 'dart:convert';
 
 import 'app_links.dart';
+import 'avatar.dart';
 import 'card_mood.dart';
 
-/// Surprise d'anniversaire : une page animée (hosting/s.html) que l'on
+/// Surprise d'anniversaire : une page 3D (hosting/s.html,
+/// sources dans web/surprise) que l'on
 /// ouvre sans installer l'app.
 ///
 /// Tout le contenu est dans le lien, après le « # » : cette partie n'est
@@ -15,15 +17,19 @@ class Surprise {
   final CardMood mood;
   final String lang;
 
+  /// Avatar 3D de la personne qui offre (code, voir avatar.dart).
+  final Avatar? avatar;
+
   const Surprise({
     required this.to,
     required this.message,
     this.from = '',
     this.mood = CardMood.classic,
     this.lang = 'fr',
+    this.avatar,
   });
 
-  /// Longueurs acceptées par la page (hosting/s.js).
+  /// Longueurs acceptées par la page (web/surprise/data.js).
   static const maxName = 60;
   static const maxMessage = 900;
 
@@ -48,6 +54,7 @@ class Surprise {
       if (from.trim().isNotEmpty) 'f': _cut(from, maxName),
       'k': mood.name,
       'l': lang == 'en' ? 'en' : 'fr',
+      if (avatar != null) 'a': avatar!.code,
     });
     final data = base64Url.encode(utf8.encode(json)).replaceAll('=', '');
     return Uri.parse('${AppLinks.website}/s#$data');

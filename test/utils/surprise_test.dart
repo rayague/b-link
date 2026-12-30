@@ -3,13 +3,14 @@ import 'dart:io';
 
 import 'package:b_link/services/home_widget_service.dart';
 import 'package:b_link/models/contact.dart';
+import 'package:b_link/utils/avatar.dart';
 import 'package:b_link/utils/call_name.dart';
 import 'package:b_link/utils/card_mood.dart';
 import 'package:b_link/utils/surprise_link.dart';
 import 'package:b_link/utils/whatsapp.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Relit un lien comme le fait hosting/s.js.
+/// Relit un lien comme le fait web/surprise/data.js.
 Map<String, dynamic> _read(Uri link) {
   final data = link.fragment;
   return jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(data))))
@@ -37,6 +38,25 @@ void main() {
     expect(link.fragment, matches(RegExp(r'^[A-Za-z0-9_-]+$')));
   });
 
+  test('the sender\'s avatar travels as a code the page knows', () {
+    const s = Surprise(
+      to: 'A',
+      message: 'B',
+      avatar: Avatar('scarf', tone: 5, backdrop: 3),
+    );
+    expect(_read(s.link)['a'], 'scarf.5.3');
+    final js = File('web/surprise/data.js').readAsStringSync();
+    for (final f in Avatar.faces) {
+      expect(js, contains("'$f'"));
+    }
+    for (final (top, _) in Avatar.backdrops) {
+      expect(
+        js,
+        contains('#${(top & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}'),
+      );
+    }
+  });
+
   test('a very long message is cut without breaking an emoji', () {
     final m = _read(Surprise(to: 'A', message: '${'a' * 899}🎂🎂').link)['m'];
     expect(m, 'a' * 899);
@@ -49,7 +69,7 @@ void main() {
   });
 
   test('the page knows every mood and the same limits', () {
-    final js = File('hosting/s.js').readAsStringSync();
+    final js = File('web/surprise/data.js').readAsStringSync();
     for (final m in CardMood.values) {
       expect(js, contains(m.name), reason: m.name);
     }
@@ -67,16 +87,25 @@ void main() {
   });
 
   test('home widget data: names and dates only', () {
-    final json = jsonDecode(HomeWidgetService.encode([
-      Contact(
-          name: 'Léa',
-          date: '2000-03-21',
-          relation: 'FRIEND',
-          phone: '0197123456',
-          notes: 'un vélo'),
-      Contact(name: 'Papi', date: '0004-02-29', relation: 'GRAND-FATHER'),
-      Contact(name: 'X', date: 'invalide', relation: 'FRIEND'),
-    ], 'fr')) as Map;
+    final json =
+        jsonDecode(
+              HomeWidgetService.encode([
+                Contact(
+                  name: 'Léa',
+                  date: '2000-03-21',
+                  relation: 'FRIEND',
+                  phone: '0197123456',
+                  notes: 'un vélo',
+                ),
+                Contact(
+                  name: 'Papi',
+                  date: '0004-02-29',
+                  relation: 'GRAND-FATHER',
+                ),
+                Contact(name: 'X', date: 'invalide', relation: 'FRIEND'),
+              ], 'fr'),
+            )
+            as Map;
     expect(json, {
       'lang': 'fr',
       'people': [

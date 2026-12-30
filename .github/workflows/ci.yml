@@ -48,6 +48,15 @@ jobs:
           npm ci
           npm test
 
+      # hosting/s.js est généré : il doit correspondre à ses sources.
+      - name: Surprise page (tests and up-to-date build)
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+          git diff --exit-code -- ../hosting
+
       # firebase-tools 15 (émulateurs) exige Java 21+, la version 16 Java 25+ :
       # la version est figée pour que la CI ne casse pas à chaque sortie ; l'étape Flutter ci-dessus
       # utilise Java 17 (Android Gradle Plugin).

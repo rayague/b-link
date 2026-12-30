@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../utils/card_mood.dart';
 
-/// Couleurs d'une célébration, identiques à celles de la page web
-/// (hosting/s.css et s.js).
+/// Couleurs d'une célébration dans l'app.
 class MoodPalette {
   final Color nightTop, nightBottom, accent, soft;
   final Color boxLight, boxDark;

@@ -12,12 +12,13 @@ import '../providers/profile_provider.dart';
 import '../services/analytics_service.dart';
 import '../services/message_repository.dart';
 import '../theme/app_theme.dart';
+import '../utils/avatar.dart';
 import '../utils/call_name.dart';
 import '../utils/card_mood.dart';
 import '../utils/surprise_link.dart';
 import '../utils/whatsapp.dart';
-import '../widgets/celebration/gift_box.dart';
-import '../widgets/celebration/mood_palette.dart';
+import '../widgets/avatar_picker.dart';
+import '../widgets/avatar_view.dart';
 import '../widgets/ui/components.dart';
 import '../widgets/ui/glass.dart';
 import 'celebration_screen.dart';
@@ -33,8 +34,12 @@ class SurpriseScreen extends StatefulWidget {
   /// Remplaçable dans les tests.
   final MessageRepository? messages;
 
-  const SurpriseScreen(
-      {super.key, required this.contact, this.message, this.messages});
+  const SurpriseScreen({
+    super.key,
+    required this.contact,
+    this.message,
+    this.messages,
+  });
 
   @override
   State<SurpriseScreen> createState() => _SurpriseScreenState();
@@ -45,6 +50,7 @@ class _SurpriseScreenState extends State<SurpriseScreen> {
   late final _to = callName(widget.contact.name);
   late final _message = TextEditingController(text: widget.message ?? '');
   final _from = TextEditingController();
+  Avatar? _avatar;
   late CardMood _mood = cardMoodFor(widget.contact.relation);
 
   @override
@@ -52,6 +58,7 @@ class _SurpriseScreenState extends State<SurpriseScreen> {
     super.initState();
     AnalyticsService().logScreenView(screenName: 'SurpriseScreen');
     final me = context.read<ProfileProvider>().profile;
+    _avatar = Avatar.parse(me?.avatar);
     _from.text = me?.givenName?.trim().isNotEmpty == true
         ? me!.givenName!.trim()
         : callName(me?.name ?? '');
@@ -70,33 +77,57 @@ class _SurpriseScreenState extends State<SurpriseScreen> {
   Future<void> _anotherMessage() async {
     final lang = AppLocalizations.of(context).locale.languageCode;
     final text = await _repo.getRandomForRelation(
-        widget.contact.relation, _to,
-        lang: lang);
+      widget.contact.relation,
+      _to,
+      lang: lang,
+    );
     if (mounted) setState(() => _message.text = text);
   }
 
-  void _preview() {
+  /// Ouvre la vraie page, telle que le proche la verra. Sans navigateur
+  /// disponible : la célébration de l'app.
+  Future<void> _preview() async {
     FocusScope.of(context).unfocus();
-    Navigator.of(context).push(CelebrationScreen.route(CelebrationScreen(
-      name: _to,
-      message: _message.text.trim(),
-      from: _from.text,
-      mood: _mood,
-    )));
+    try {
+      if (await launchUrl(
+        _link(AppLocalizations.of(context)),
+        mode: LaunchMode.inAppBrowserView,
+      )) {
+        return;
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    Navigator.of(context).push(
+      CelebrationScreen.route(
+        CelebrationScreen(
+          name: _to,
+          message: _message.text.trim(),
+          from: _from.text,
+          mood: _mood,
+        ),
+      ),
+    );
   }
+
+  Uri _link(AppLocalizations l10n) => Surprise(
+    to: _to,
+    message: _message.text,
+    from: _from.text,
+    mood: _mood,
+    lang: l10n.locale.languageCode,
+    avatar: _avatar,
+  ).link;
 
   String _text(AppLocalizations l10n) => l10n
       .translate('surpriseInvite')
       .replaceAll('{name}', _to)
-      .replaceAll(
-          '{link}',
-          Surprise(
-            to: _to,
-            message: _message.text,
-            from: _from.text,
-            mood: _mood,
-            lang: l10n.locale.languageCode,
-          ).link.toString());
+      .replaceAll('{link}', _link(l10n).toString());
+
+  Future<void> _pickAvatar() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showAvatarPicker(context, initial: _avatar);
+    if (picked != null && mounted) setState(() => _avatar = picked);
+  }
 
   /// Le proche a été fêté : plus de relance ce soir.
   Future<void> _sent() async {
@@ -110,9 +141,11 @@ class _SurpriseScreenState extends State<SurpriseScreen> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final code = context.read<ProfileProvider>().profile?.countryCode;
-    final uri = whatsappUri(_text(l10n),
-        phone: widget.contact.phone,
-        dialCode: code == null ? null : Country.tryParse(code)?.phoneCode);
+    final uri = whatsappUri(
+      _text(l10n),
+      phone: widget.contact.phone,
+      dialCode: code == null ? null : Country.tryParse(code)?.phoneCode,
+    );
     var ok = false;
     try {
       ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -122,13 +155,15 @@ class _SurpriseScreenState extends State<SurpriseScreen> {
       await _sent();
     } else {
       messenger.showSnackBar(
-          SnackBar(content: Text(l10n.translate('whatsappUnavailable'))));
+        SnackBar(content: Text(l10n.translate('whatsappUnavailable'))),
+      );
     }
   }
 
   Future<void> _share() async {
-    final result = await SharePlus.instance
-        .share(ShareParams(text: _text(AppLocalizations.of(context))));
+    final result = await SharePlus.instance.share(
+      ShareParams(text: _text(AppLocalizations.of(context))),
+    );
     if (mounted && result.status == ShareResultStatus.success) await _sent();
   }
 
@@ -136,7 +171,6 @@ class _SurpriseScreenState extends State<SurpriseScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    final palette = MoodPalette.of(_mood);
     final ready = _message.text.trim().isNotEmpty;
 
     return AppScaffold(
@@ -156,7 +190,8 @@ class _SurpriseScreenState extends State<SurpriseScreen> {
             style: IconButton.styleFrom(
               minimumSize: const Size(52, 52),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(Radii.control)),
+                borderRadius: BorderRadius.circular(Radii.control),
+              ),
             ),
             onPressed: ready ? _share : null,
             icon: const Icon(Icons.ios_share_rounded),
@@ -173,48 +208,84 @@ class _SurpriseScreenState extends State<SurpriseScreen> {
             label: l10n.translate('preview'),
             child: GestureDetector(
               onTap: ready ? _preview : null,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 450),
-                curve: Curves.easeOutCubic,
-                height: 264,
-                padding: const EdgeInsets.all(Space.l),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Radii.sheet),
-                  gradient: RadialGradient(
-                    center: const Alignment(0, -0.5),
-                    radius: 1.1,
-                    colors: [palette.nightTop, palette.nightBottom],
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(Radii.sheet),
+                child: SizedBox(
+                  height: 270,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Image tirée de la vraie page (web/tools/shot.mjs).
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 450),
+                        child: Image.asset(
+                          'assets/surprise/${_mood.name}.webp',
+                          key: ValueKey(_mood),
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: double.infinity,
+                          gaplessPlayback: true,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0x8C000000),
+                              Color(0x00000000),
+                              Color(0x00000000),
+                              Color(0x8C000000),
+                            ],
+                            stops: [0, 0.34, 0.72, 1],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(Space.l),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              l10n
+                                  .translate(
+                                    _from.text.trim().isEmpty
+                                        ? 'giftFromSomeone'
+                                        : 'giftFrom',
+                                  )
+                                  .replaceAll('{name}', _to)
+                                  .replaceAll('{from}', _from.text.trim()),
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.titleMedium?.copyWith(
+                                color: Colors.white,
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.play_circle_outline_rounded,
+                                  size: 20,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: Space.s),
+                                Text(
+                                  l10n.translate('preview'),
+                                  style: t.labelLarge?.copyWith(
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      l10n
-                          .translate(_from.text.trim().isEmpty
-                              ? 'giftFromSomeone'
-                              : 'giftFrom')
-                          .replaceAll('{name}', _to)
-                          .replaceAll('{from}', _from.text.trim()),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.titleMedium
-                          ?.copyWith(color: const Color(0xFFF6F3EA)),
-                    ),
-                    GiftBox(palette: palette, size: 132),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.play_circle_outline_rounded,
-                            size: 20, color: palette.accent),
-                        const SizedBox(width: Space.s),
-                        Text(l10n.translate('preview'),
-                            style:
-                                t.labelLarge?.copyWith(color: palette.accent)),
-                      ],
-                    ),
-                  ],
                 ),
               ),
             ),
@@ -250,27 +321,57 @@ class _SurpriseScreenState extends State<SurpriseScreen> {
             textCapitalization: TextCapitalization.sentences,
             onChanged: (_) => setState(() {}),
             // Le compteur n'apparaît qu'en approchant de la limite.
-            buildCounter: (_,
-                    {required currentLength,
-                    required isFocused,
-                    required maxLength}) =>
-                currentLength < Surprise.maxMessage - 100
-                    ? null
-                    : Text('$currentLength/$maxLength', style: t.bodySmall),
-            decoration:
-                InputDecoration(hintText: l10n.translate('writeYourMessage')),
+            buildCounter:
+                (
+                  _, {
+                  required currentLength,
+                  required isFocused,
+                  required maxLength,
+                }) => currentLength < Surprise.maxMessage - 100
+                ? null
+                : Text('$currentLength/$maxLength', style: t.bodySmall),
+            decoration: InputDecoration(
+              hintText: l10n.translate('writeYourMessage'),
+            ),
           ),
           const SizedBox(height: Space.m),
-          TextField(
-            controller: _from,
-            maxLength: Surprise.maxName,
-            textCapitalization: TextCapitalization.words,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: l10n.translate('signature'),
-              prefixIcon: const Icon(Icons.draw_outlined),
-              counterText: '',
-            ),
+          Row(
+            children: [
+              Semantics(
+                button: true,
+                label: l10n.translate('chooseAvatar'),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _pickAvatar,
+                  child: _avatar == null
+                      ? CircleAvatar(
+                          radius: 28,
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.secondaryContainer,
+                          foregroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onSecondaryContainer,
+                          child: const Icon(Icons.add_reaction_outlined),
+                        )
+                      : AvatarView(avatar: _avatar!, size: 56, animated: true),
+                ),
+              ),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: TextField(
+                  controller: _from,
+                  maxLength: Surprise.maxName,
+                  textCapitalization: TextCapitalization.words,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: l10n.translate('signature'),
+                    prefixIcon: const Icon(Icons.draw_outlined),
+                    counterText: '',
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: Space.m),
           Text(l10n.translate('surprisePrivacy'), style: t.bodySmall),
@@ -285,7 +386,8 @@ class _SurpriseScreenState extends State<SurpriseScreen> {
 Future<void> markWishedIfDue(ContactProvider provider, Contact contact) async {
   final id = contact.id;
   if (id == null) return;
-  final due = provider.upcoming(0).any((c) => c.id == id) ||
+  final due =
+      provider.upcoming(0).any((c) => c.id == id) ||
       provider.belated(7).any((e) => e.$1.id == id);
   if (due) await provider.setWished(id, true);
 }
@@ -294,14 +396,16 @@ class _MoodSwatch extends StatelessWidget {
   final CardMood mood;
   final bool selected;
   final VoidCallback onTap;
-  const _MoodSwatch(
-      {required this.mood, required this.selected, required this.onTap});
+  const _MoodSwatch({
+    required this.mood,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = Theme.of(context).colorScheme;
-    final p = MoodPalette.of(mood);
     return Semantics(
       button: true,
       selected: selected,
@@ -317,30 +421,26 @@ class _MoodSwatch extends StatelessWidget {
               margin: EdgeInsets.symmetric(vertical: selected ? 0 : 4),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(Radii.control),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [p.boxLight, p.boxDark],
+                image: DecorationImage(
+                  image: AssetImage('assets/surprise/${mood.name}.webp'),
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, 0.3),
                 ),
                 border: Border.all(
-                    color: selected ? c.secondary : Colors.transparent,
-                    width: 3),
-              ),
-              child: Center(
-                child: Container(
-                  width: 14,
-                  height: 14,
-                  decoration:
-                      BoxDecoration(shape: BoxShape.circle, color: p.accent),
+                  color: selected ? c.secondary : Colors.transparent,
+                  width: 3,
                 ),
               ),
             ),
             const SizedBox(height: Space.xs),
-            Text(l10n.translate('mood_${mood.name}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontWeight: selected ? FontWeight.w700 : null)),
+            Text(
+              l10n.translate('mood_${mood.name}'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontWeight: selected ? FontWeight.w700 : null,
+              ),
+            ),
           ],
         ),
       ),
