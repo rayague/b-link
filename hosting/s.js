@@ -24,6 +24,7 @@
       };
     } catch (_) { return null; }
   }
+  addEventListener('hashchange', () => location.reload()); // autre surprise, même onglet
   const gift = read();
   const lang = gift ? gift.lang : (navigator.language || 'fr').startsWith('fr') ? 'fr' : 'en';
   const T = {

@@ -37,8 +37,15 @@ class RemoteContacts {
 class FirebaseSyncService {
   // Paresseux : construire le service (et les providers qui l'utilisent)
   // ne touche pas Firebase, ce qui permet de les tester sans émulateur.
-  late final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  late final FirebaseAuth _auth = FirebaseAuth.instance;
+  late final FirebaseFirestore _firestore =
+      _givenFirestore ?? FirebaseFirestore.instance;
+  late final FirebaseAuth _auth = _givenAuth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore? _givenFirestore;
+  final FirebaseAuth? _givenAuth;
+  FirebaseSyncService({FirebaseFirestore? firestore, FirebaseAuth? auth})
+      : _givenFirestore = firestore,
+        _givenAuth = auth;
 
   /// Obtenir l'ID utilisateur actuel
   String? get _userId => _auth.currentUser?.uid;
@@ -174,6 +181,8 @@ class FirebaseSyncService {
       // La photo est un fichier de cet appareil : son chemin n'a aucun sens
       // ailleurs (et les anciennes versions l'envoyaient : on l'efface).
       data['imageUri'] = FieldValue.delete();
+      // Modifié ici après avoir été supprimé ailleurs : il revient.
+      data['deleted'] = FieldValue.delete();
       data['userId'] = _userId;
       data['lastUpdated'] = FieldValue.serverTimestamp();
       await _contacts.doc(contact.uuid).set(data, SetOptions(merge: true));
