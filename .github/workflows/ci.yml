@@ -48,7 +48,8 @@ jobs:
           npm ci
           npm test
 
-      # firebase-tools (émulateurs) exige Java 21+ ; l'étape Flutter ci-dessus
+      # firebase-tools 15 (émulateurs) exige Java 21+, la version 16 Java 25+ :
+      # la version est figée pour que la CI ne casse pas à chaque sortie ; l'étape Flutter ci-dessus
       # utilise Java 17 (Android Gradle Plugin).
       - name: Set up JDK 21 for Firebase emulators
         uses: actions/setup-java@v4
@@ -60,4 +61,4 @@ jobs:
         working-directory: test_rules
         run: |
           npm ci
-          npx firebase-tools emulators:exec --only firestore,storage --project demo-b-link "node --test --test-concurrency=1"
+          npx --yes firebase-tools@15.33.0 emulators:exec --only firestore,storage --project demo-b-link "node --test --test-concurrency=1"
