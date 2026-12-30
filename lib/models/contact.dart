@@ -1,5 +1,6 @@
 import 'dart:math';
 
+/// Un proche dont on fête l'anniversaire.
 class Contact {
   /// ID SQLite local : clé de la base et des IDs de notification.
   final int? id;
@@ -15,6 +16,17 @@ class Contact {
   final String? imageUri;
   final String? phone;
 
+  /// Idées cadeaux et petites notes (privées, jamais dans une notification).
+  final String? notes;
+
+  /// Année du dernier anniversaire souhaité (évite les doublons et les
+  /// relances inutiles).
+  final int? wishedYear;
+
+  /// Dernière modification (ms depuis l'epoch). Entre deux appareils, la
+  /// version la plus récente l'emporte. 0 : fiche d'avant ce suivi.
+  final int updatedAt;
+
   Contact(
       {this.id,
       this.uuid,
@@ -22,17 +34,41 @@ class Contact {
       required this.date,
       required this.relation,
       this.imageUri,
-      this.phone});
+      this.phone,
+      this.notes,
+      this.wishedYear,
+      this.updatedAt = 0});
 
-  /// [clearId] retire l'ID local (contact venant d'un autre appareil).
-  Contact copyWith({int? id, String? uuid, bool clearId = false}) => Contact(
-      id: clearId ? null : (id ?? this.id),
-      uuid: uuid ?? this.uuid,
-      name: name,
-      date: date,
-      relation: relation,
-      imageUri: imageUri,
-      phone: phone);
+  static const _keep = Object();
+
+  /// Copie ; les champs effaçables ([imageUri], [phone], [notes],
+  /// [wishedYear]) acceptent null pour être vidés.
+  Contact copyWith({
+    int? id,
+    String? uuid,
+    String? name,
+    String? date,
+    String? relation,
+    Object? imageUri = _keep,
+    Object? phone = _keep,
+    Object? notes = _keep,
+    Object? wishedYear = _keep,
+    int? updatedAt,
+  }) =>
+      Contact(
+        id: id ?? this.id,
+        uuid: uuid ?? this.uuid,
+        name: name ?? this.name,
+        date: date ?? this.date,
+        relation: relation ?? this.relation,
+        imageUri:
+            identical(imageUri, _keep) ? this.imageUri : imageUri as String?,
+        phone: identical(phone, _keep) ? this.phone : phone as String?,
+        notes: identical(notes, _keep) ? this.notes : notes as String?,
+        wishedYear:
+            identical(wishedYear, _keep) ? this.wishedYear : wishedYear as int?,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
 
   Map<String, dynamic> toMap() {
     return {
@@ -43,6 +79,9 @@ class Contact {
       'relation': relation,
       'imageUri': imageUri,
       'phone': phone,
+      'notes': notes,
+      'wishedYear': wishedYear,
+      'updatedAt': updatedAt,
     };
   }
 
@@ -58,6 +97,9 @@ class Contact {
       relation: map['relation'] as String? ?? '',
       imageUri: map['imageUri'] as String?,
       phone: map['phone'] as String?,
+      notes: map['notes'] as String?,
+      wishedYear: (map['wishedYear'] as num?)?.toInt(),
+      updatedAt: (map['updatedAt'] as num?)?.toInt() ?? 0,
     );
   }
 

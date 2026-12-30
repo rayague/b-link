@@ -48,7 +48,11 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
     }).catchError((_) {});
   }
 
-  Future<void> _update(ReminderSettings next) async {
+  /// [change] part toujours du dernier état : deux choix tapés coup sur coup
+  /// ne s'écrasent pas.
+  Future<void> _update(
+      ReminderSettings Function(ReminderSettings) change) async {
+    final next = change(_settings!);
     setState(() => _settings = next);
     await next.save();
     if (!mounted) return;
@@ -139,7 +143,7 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
             final picked =
                 await showTimePicker(context: context, initialTime: time);
             if (picked != null) {
-              await _update(
+              await _update((s) =>
                   s.copyWith(hour: picked.hour, minute: picked.minute));
             }
           },
@@ -156,7 +160,7 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
               FilterChip(
                 label: Text(_offsetLabel(l10n, o)),
                 selected: s.offsets.contains(o),
-                onSelected: (_) => _update(s.toggle(o)),
+                onSelected: (_) => _update((s) => s.toggle(o)),
               ),
           ],
         ),
@@ -176,6 +180,17 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
             icon: const Icon(Icons.notifications_active_outlined, size: 18),
             label: Text(l10n.translate('testReminder')),
           ),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: const Icon(Icons.nightlight_outlined),
+          title: Text(l10n.translate('eveningNudge')),
+          subtitle: Text(l10n.translate('eveningNudgeDesc')),
+          value: s.eveningNudge && s.offsets.contains(0),
+          // Sans rappel le jour même, la relance n'a pas de sens.
+          onChanged: s.offsets.contains(0)
+              ? (v) => _update((s) => s.copyWith(eveningNudge: v))
+              : null,
         ),
         const Divider(),
         // Préférence du compte (lue par le serveur), pas de l'appareil.

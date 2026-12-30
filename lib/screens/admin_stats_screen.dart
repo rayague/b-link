@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/contact.dart';
 import '../services/admin_service.dart';
 import '../services/analytics_service.dart';
 import '../services/firebase_sync_service.dart';
@@ -114,14 +113,8 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
     try {
       final message =
           await MessageRepository().getRandomForRelation(category, 'Contact Test');
-      await NotificationService().sendTestNotificationWithMessage(
-        contact: Contact(
-          name: 'Contact Test ($category)',
-          date: DateTime.now().toIso8601String(),
-          relation: category,
-        ),
-        message: message,
-      );
+      await NotificationService().showMessage(
+          title: '🎂 Contact Test ($category)', body: message);
       messenger.showSnackBar(const SnackBar(
           content: Text('Notification envoyée : vérifiez la barre de notifications')));
     } catch (e) {

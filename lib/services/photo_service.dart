@@ -18,7 +18,21 @@ class PhotoService {
   static const int quality = 75;
   static const int _maxBytes = 1024 * 1024; // storage.rules : < 1 Mo
 
+  static const int _maxCached = 200;
+
+  /// Photos déjà lues (null : pas de photo, ou pas partagée), les plus
+  /// récentes en dernier.
   final Map<String, Uint8List?> _cache = {};
+
+  /// Change quand l'utilisateur ajoute, remplace ou retire sa photo : les
+  /// avatars affichés se mettent à jour.
+  final ValueNotifier<int> changes = ValueNotifier(0);
+
+  void _remember(String uid, Uint8List? bytes) {
+    _cache.remove(uid);
+    _cache[uid] = bytes;
+    if (_cache.length > _maxCached) _cache.remove(_cache.keys.first);
+  }
 
   static String pathFor(String uid) => 'profile_photos/$uid/photo.jpg';
 
@@ -42,7 +56,8 @@ class PhotoService {
     }
     await _ref(uid).putData(
         bytes, SettableMetadata(contentType: contentTypeFor(picked.name)));
-    _cache[uid] = bytes;
+    _remember(uid, bytes);
+    changes.value++;
     return true;
   }
 
@@ -63,7 +78,8 @@ class PhotoService {
     } on FirebaseException catch (e) {
       if (e.code != 'object-not-found') rethrow;
     }
-    _cache[uid] = null;
+    _remember(uid, null);
+    changes.value++;
   }
 
   /// Octets de la photo de [uid], ou null si absente ou non partagée.
@@ -71,11 +87,16 @@ class PhotoService {
     if (_cache.containsKey(uid)) return _cache[uid];
     try {
       final data = await _ref(uid).getData(_maxBytes);
-      _cache[uid] = data;
+      _remember(uid, data);
       return data;
+    } on FirebaseException catch (e) {
+      // Pas de photo, ou plus partagée : on affiche l'initiale, et on s'en
+      // souvient. Une coupure de réseau, elle, sera réessayée.
+      if (e.code == 'object-not-found' || e.code == 'unauthorized') {
+        _remember(uid, null);
+      }
+      return null;
     } catch (_) {
-      // Pas de photo, ou plus partagée : on affiche l'initiale.
-      _cache[uid] = null;
       return null;
     }
   }

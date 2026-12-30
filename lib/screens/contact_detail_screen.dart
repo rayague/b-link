@@ -127,8 +127,17 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
   Future<void> _call(Contact contact) async {
     AnalyticsService()
         .logCallInitiated(relation: contact.relation, hasPhone: true);
-    final uri = Uri(scheme: 'tel', path: contact.phone);
-    if (await canLaunchUrl(uri)) await launchUrl(uri);
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = AppLocalizations.of(context).translate('callFailed');
+    // Pas de canLaunchUrl : depuis Android 11 il répond « non » pour tel:
+    // sans déclaration dans le manifeste, et le bouton ne faisait rien.
+    final uri = Uri(
+        scheme: 'tel', path: contact.phone!.replaceAll(RegExp(r'[^0-9+*#]'), ''));
+    var ok = false;
+    try {
+      ok = await launchUrl(uri);
+    } catch (_) {}
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text(failed)));
   }
 
   @override

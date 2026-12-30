@@ -30,6 +30,11 @@ class MessageRepository {
           if (int.tryParse(s) != null) int.parse(s),
       };
       var pick = await _db.pickMessage(relation, lang: lang, exclude: seen);
+      if (pick == null && seen.isEmpty) {
+        // Banque pas encore importée (tout premier lancement).
+        await _db.importMessagesIfEmpty();
+        pick = await _db.pickMessage(relation, lang: lang);
+      }
       if (pick == null && seen.isNotEmpty) {
         // Tout a été montré : on recommence un tour complet.
         seen.clear();

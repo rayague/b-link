@@ -86,6 +86,18 @@ class AnalyticsService {
     );
   }
 
+  /// Envoie un événement. Une statistique perdue ne doit jamais gêner
+  /// l'utilisateur : les erreurs s'arrêtent ici (les appels ne sont pas
+  /// attendus). Firebase n'accepte que du texte et des nombres : un oui/non
+  /// s'écrit 1 ou 0.
+  Future<void> _log(String name, [Map<String, Object>? parameters]) async {
+    try {
+      await _analytics?.logEvent(name: name, parameters: parameters);
+    } catch (e) {
+      debugPrint('⚠️ Statistique « $name » non envoyée: $e');
+    }
+  }
+
   // ========== TRACKING ÉCRANS ==========
 
   /// Log screen view
@@ -93,11 +105,12 @@ class AnalyticsService {
     required String screenName,
     String? screenClass,
   }) async {
-    await _analytics?.logScreenView(
-      screenName: screenName,
-      screenClass: screenClass ?? screenName,
-    );
-    debugPrint('📊 Analytics: Screen viewed - $screenName');
+    try {
+      await _analytics?.logScreenView(
+        screenName: screenName,
+        screenClass: screenClass ?? screenName,
+      );
+    } catch (_) {}
   }
 
   // ========== ÉVÉNEMENTS CONTACTS ==========
@@ -107,56 +120,48 @@ class AnalyticsService {
     required String relation,
     bool hasPhone = false,
   }) async {
-    await _analytics?.logEvent(
-      name: 'contact_added',
-      parameters: {
+    await _log('contact_added', {
         'relation': relation,
-        'has_phone': hasPhone,
-      },
-    );
-    debugPrint('📊 Analytics: Contact added - $relation');
+        'has_phone': hasPhone ? 1 : 0,
+      });
   }
 
   /// Contacts importés depuis le carnet du téléphone
   Future<void> logContactsImported({required int count}) async {
-    await _analytics?.logEvent(
-      name: 'contacts_imported',
-      parameters: {'count': count},
-    );
+    await _log('contacts_imported', {'count': count});
   }
 
   /// Carte « Mon jour » partagée
   Future<void> logMyDayShared() async {
-    await _analytics?.logEvent(name: 'my_day_shared');
+    await _log('my_day_shared');
+  }
+
+  /// Lien « surprise » envoyé
+  Future<void> logSurpriseSent() async {
+    await _log('surprise_sent');
   }
 
   /// Vœu d'anniversaire envoyé à un membre
   Future<void> logWishSent() async {
-    await _analytics?.logEvent(name: 'wish_sent');
+    await _log('wish_sent');
   }
 
   /// Contact modifié
   Future<void> logContactUpdated({
     required String relation,
   }) async {
-    await _analytics?.logEvent(
-      name: 'contact_updated',
-      parameters: {
+    await _log('contact_updated', {
         'relation': relation,
-      },
-    );
+      });
   }
 
   /// Contact supprimé
   Future<void> logContactDeleted({
     required String relation,
   }) async {
-    await _analytics?.logEvent(
-      name: 'contact_deleted',
-      parameters: {
+    await _log('contact_deleted', {
         'relation': relation,
-      },
-    );
+      });
   }
 
   // ========== ÉVÉNEMENTS PROFIL ==========
@@ -166,14 +171,10 @@ class AnalyticsService {
     bool hasPhoto = false,
     bool isPublic = false,
   }) async {
-    await _analytics?.logEvent(
-      name: 'profile_updated',
-      parameters: {
-        'has_photo': hasPhoto,
-        'is_public': isPublic,
-      },
-    );
-    debugPrint('📊 Analytics: Profile updated');
+    await _log('profile_updated', {
+        'has_photo': hasPhoto ? 1 : 0,
+        'is_public': isPublic ? 1 : 0,
+      });
   }
 
   // ========== ÉVÉNEMENTS MESSAGES ==========
@@ -183,14 +184,10 @@ class AnalyticsService {
     required String relation,
     int? messageLength,
   }) async {
-    await _analytics?.logEvent(
-      name: 'birthday_message_generated',
-      parameters: {
+    await _log('birthday_message_generated', {
         'relation': relation,
         'message_length': messageLength ?? 0,
-      },
-    );
-    debugPrint('📊 Analytics: Birthday message generated - $relation');
+      });
   }
 
   // ========== ÉVÉNEMENTS APPELS ==========
@@ -200,14 +197,10 @@ class AnalyticsService {
     required String relation,
     bool hasPhone = false,
   }) async {
-    await _analytics?.logEvent(
-      name: 'call_initiated',
-      parameters: {
+    await _log('call_initiated', {
         'relation': relation,
-        'has_phone': hasPhone,
-      },
-    );
-    debugPrint('📊 Analytics: Call initiated - $relation');
+        'has_phone': hasPhone ? 1 : 0,
+      });
   }
 
   // ========== ÉVÉNEMENTS ADMIN ==========
@@ -216,12 +209,8 @@ class AnalyticsService {
   Future<void> logAdminLogin({
     required String adminRole,
   }) async {
-    await _analytics?.logEvent(
-      name: 'admin_login',
-      parameters: {
+    await _log('admin_login', {
         'admin_role': adminRole,
-      },
-    );
-    debugPrint('📊 Analytics: Admin login - $adminRole');
+      });
   }
 }

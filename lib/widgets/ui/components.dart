@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import 'glass.dart';
 
@@ -346,6 +347,28 @@ class EmptyState extends StatelessWidget {
             action!,
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Chargement impossible (réseau, serveur) : à ne pas confondre avec
+/// « rien à afficher ».
+class LoadError extends StatelessWidget {
+  final VoidCallback onRetry;
+  const LoadError({super.key, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return EmptyState(
+      icon: Icons.cloud_off_rounded,
+      title: l10n.translate('loadErrorTitle'),
+      message: l10n.translate('loadErrorBody'),
+      action: FilledButton.icon(
+        onPressed: onRetry,
+        icon: const Icon(Icons.refresh_rounded, size: 18),
+        label: Text(l10n.translate('retry')),
       ),
     );
   }

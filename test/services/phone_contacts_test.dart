@@ -69,18 +69,30 @@ void main() {
   group('whatsapp', () {
     test('national number gets the country code', () {
       expect(internationalDigits('06 12 34 56 78', '33'), '33612345678');
-      expect(internationalDigits('97 12 34 56', '229'), '22997123456');
+    });
+
+    test('the leading 0 stays where it belongs to the number', () {
+      // Bénin, Côte d'Ivoire, Congo : +229 01…, +225 07…, +242 06…
+      expect(internationalDigits('01 97 12 34 56', '229'), '2290197123456');
+      expect(internationalDigits('07 12 34 56 78', '225'), '2250712345678');
+      expect(internationalDigits('06 123 45 67', '242'), '242061234567');
+    });
+
+    test('old 8-digit Beninese numbers get their new 01 prefix', () {
+      expect(internationalDigits('97 12 34 56', '229'), '2290197123456');
+      expect(internationalDigits('+229 97 12 34 56', '33'), '2290197123456');
+      expect(internationalDigits('+229 01 97 12 34 56', '33'), '2290197123456');
     });
 
     test('international formats are kept', () {
-      expect(internationalDigits('+229 97 12 34 56', '33'), '22997123456');
+      expect(internationalDigits('+44 7911 123456', '33'), '447911123456');
       expect(internationalDigits('0033 6 12 34 56 78', null), '33612345678');
     });
 
     test('unknown country code: no number, WhatsApp lets the user choose', () {
       expect(internationalDigits('06 12 34 56 78', null), isNull);
       final uri = whatsappUri('Joyeux anniversaire !', phone: '0612345678');
-      expect(uri.path, '/');
+      expect(uri.pathSegments.where((s) => s.isNotEmpty), isEmpty);
       expect(uri.queryParameters['text'], 'Joyeux anniversaire !');
     });
 
@@ -88,7 +100,7 @@ void main() {
       final uri = whatsappUri('Bon anniversaire & bises',
           phone: '06 12 34 56 78', dialCode: '33');
       expect(uri.toString(),
-          'https://wa.me/33612345678?text=Bon+anniversaire+%26+bises');
+          'https://wa.me/33612345678?text=Bon%20anniversaire%20%26%20bises');
     });
   });
 }

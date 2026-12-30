@@ -101,6 +101,43 @@ void main() {
     expect(notif.ids.first, 1);
   });
 
+  test('wished: kept for this birthday only, can be undone', () async {
+    final provider = ContactProvider.test(db: FakeDB(), notif: FakeNotif());
+    await provider.addContact(
+        Contact(name: 'Léa', date: '2000-10-22', relation: 'FRIEND'));
+    final id = provider.contacts.single.id!;
+    final day = DateTime(2026, 10, 23); // le lendemain
+    expect(provider.belated(3, now: day).single.$2, 1);
+
+    await provider.setWished(id, true, now: day);
+    expect(ContactProvider.isWished(provider.byId(id)!, now: day), isTrue);
+    expect(provider.belated(3, now: day), isEmpty);
+    expect(
+        ContactProvider.isWished(provider.byId(id)!,
+            now: DateTime(2027, 10, 22)),
+        isFalse);
+
+    await provider.setWished(id, false, now: day);
+    expect(provider.belated(3, now: day), hasLength(1));
+  });
+
+  test('coming back the next day refreshes the screen and the reminders',
+      () async {
+    final notif = FakeNotif();
+    final provider = ContactProvider.test(db: FakeDB(), notif: notif);
+    await provider.addContact(
+        Contact(name: 'Léa', date: '2000-10-22', relation: 'FRIEND'));
+    notif.scheduled.clear();
+    var refreshed = 0;
+    provider.addListener(() => refreshed++);
+
+    await provider.onResume(); // même jour
+    expect(refreshed, 0);
+    await provider.onResume(now: DateTime.now().add(const Duration(days: 1)));
+    expect(refreshed, 1);
+    expect(notif.scheduled, [1]);
+  });
+
   test('ContactProvider add/update/delete schedules notifications', () async {
     final fakeDb = FakeDB();
     final fakeNotif = FakeNotif();

@@ -105,8 +105,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   trailing: Switch(
                     value: AnalyticsService().consent == true,
                     onChanged: (granted) async {
-                      await AnalyticsService().setConsent(granted);
-                      if (mounted) setState(() {});
+                      // L'interrupteur suit le doigt, sans attendre le SDK.
+                      final applied = AnalyticsService().setConsent(granted);
+                      setState(() {});
+                      await applied;
                     },
                   ),
                 ),
@@ -138,11 +140,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: l10n.translate('recommendApp'),
               subtitle: l10n.translate('recommendAppDesc'),
               onTap: () => SharePlus.instance.share(ShareParams(
-                text: profile == null
-                    ? l10n.translate('shareDefaultText')
-                    : l10n
-                        .translate('shareProfileText')
-                        .replaceAll('{name}', profile.name),
+                text: (profile == null
+                        ? l10n.translate('shareDefaultText')
+                        : l10n
+                            .translate('shareProfileText')
+                            .replaceAll('{name}', profile.name))
+                    .replaceAll('{link}', AppLinks.invite),
               )),
             ),
           ),

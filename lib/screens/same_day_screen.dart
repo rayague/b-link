@@ -42,6 +42,9 @@ class _SameDayScreenState extends State<SameDayScreen> {
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
   bool _hasMore = true;
+
+  /// La liste n'a pas pu être lue (à distinguer d'une liste vide).
+  bool _failed = false;
   DirectoryPeriod _period = DirectoryPeriod.day;
   _Scope _scope = _Scope.world;
 
@@ -105,6 +108,7 @@ class _SameDayScreenState extends State<SameDayScreen> {
     final gen = ++_generation;
     setState(() {
       _loading = true;
+      _failed = false;
       _items = [];
       _last = null;
       _hasMore = true;
@@ -126,7 +130,12 @@ class _SameDayScreenState extends State<SameDayScreen> {
       });
     } catch (e) {
       debugPrint('Erreur annuaire: $e');
-      if (mounted && gen == _generation) setState(() => _loading = false);
+      if (mounted && gen == _generation) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -233,7 +242,7 @@ class _SameDayScreenState extends State<SameDayScreen> {
                 me: me,
                 count: _items.length,
                 hasMore: _hasMore && _items.isNotEmpty,
-                loading: _loading && _items.isEmpty,
+                loading: (_loading && _items.isEmpty) || _failed,
                 period: _period,
                 scope: _scope,
                 scopeCode: _scopeCode,
@@ -246,6 +255,11 @@ class _SameDayScreenState extends State<SameDayScreen> {
               const SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_failed)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: LoadError(onRetry: _load)),
               )
             else if (_items.isEmpty)
               SliverFillRemaining(

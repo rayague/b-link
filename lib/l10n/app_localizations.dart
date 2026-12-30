@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 class AppLocalizations {
@@ -67,8 +68,8 @@ class AppLocalizations {
       'personalInfo': 'Personal information',
       'addSocialNetwork': 'Add social network',
       'actions': 'Actions',
-      'shareDefaultText': 'Join me on B-Link! 🎂',
-      'shareProfileText': 'I am {name}, join me on B-Link to never forget birthdays! 🎉',
+      'shareDefaultText': 'Join me on B-Link! 🎂 {link}',
+      'shareProfileText': 'I\'m {name}, join me on B-Link and never forget a birthday again! 🎉 {link}',
       'appTitle': 'B-Link',
       'home': 'Home',
       'contacts': 'Contacts',
@@ -568,6 +569,11 @@ class AppLocalizations {
       'onbSend': 'Send',
       'onbYou': 'You',
       'onbTwin': 'Same birthday',
+      'loadErrorTitle': 'Could not load',
+      'loadErrorBody': 'Check your connection, then try again.',
+      'callFailed': 'The phone app could not be opened.',
+      'eveningNudge': 'Evening nudge',
+      'eveningNudgeDesc': 'At 7 pm on the day, if you haven\'t sent anything yet',
     },
     'fr': {
       'relation_default': 'Général',
@@ -607,8 +613,8 @@ class AppLocalizations {
       'personalInfo': 'Informations personnelles',
       'addSocialNetwork': 'Ajouter un réseau social',
       'actions': 'Actions',
-      'shareDefaultText': 'Rejoins-moi sur B-Link ! 🎂',
-      'shareProfileText': 'Je suis {name}, rejoins-moi sur B-Link pour ne plus oublier les anniversaires! 🎉',
+      'shareDefaultText': 'Rejoins-moi sur B-Link ! 🎂 {link}',
+      'shareProfileText': 'C\'est {name} ! Rejoins-moi sur B-Link pour ne plus oublier aucun anniversaire 🎉 {link}',
       'appTitle': 'B-Link',
       'home': 'Accueil',
       'contacts': 'Contacts',
@@ -1136,6 +1142,11 @@ class AppLocalizations {
       'onbSend': 'Envoyer',
       'onbYou': 'Vous',
       'onbTwin': 'Même jour que vous',
+      'loadErrorTitle': 'Chargement impossible',
+      'loadErrorBody': 'Vérifiez votre connexion, puis réessayez.',
+      'callFailed': 'Impossible d\'ouvrir le téléphone.',
+      'eveningNudge': 'Relance du soir',
+      'eveningNudgeDesc': 'À 19 h le jour même, si vous n\'avez encore rien envoyé',
     },
   };
 
@@ -1155,11 +1166,11 @@ class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   bool isSupported(Locale locale) => ['en', 'fr'].contains(locale.languageCode);
 
   @override
-  Future<AppLocalizations> load(Locale locale) async {
-    return AppLocalizations(locale);
-  }
+  // Synchrone : les textes sont en mémoire, pas d'image vide au démarrage.
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(AppLocalizations(locale));
 
   @override
   bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) =>
-      true;
+      false;
 }

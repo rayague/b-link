@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:ui' show Color;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -18,7 +20,11 @@ class PlannedReminder {
   /// Jours avant l'anniversaire (0 = le jour même).
   final int daysBefore;
 
-  const PlannedReminder(this.id, this.contactId, this.when, this.daysBefore);
+  /// Relance du soir : « vous n'avez pas encore écrit à… ».
+  final bool evening;
+
+  const PlannedReminder(this.id, this.contactId, this.when, this.daysBefore,
+      {this.evening = false});
 
   bool get isBirthdayDay => daysBefore == 0;
 }
@@ -56,10 +62,23 @@ class NotificationService {
     return id;
   }
 
-  /// [requestPermissions] à `false` en arrière-plan (pas d'UI possible).
-  Future<void> init({bool requestPermissions = true}) async {
+  /// Écran demandé par la notification qui a lancé l'app, à consommer une
+  /// fois l'interface prête.
+  String? _launchRoute;
+  String? takeLaunchRoute() {
+    final route = _launchRoute;
+    _launchRoute = null;
+    return route;
+  }
+
+  /// Prépare le plugin, les fuseaux et les canaux. Ne demande jamais
+  /// l'autorisation : voir [requestPermission], appelé quand l'interface est
+  /// prête à l'expliquer.
+  Future<void> init() async {
     if (_initialized) return;
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    // Silhouette blanche : l'icône colorée de l'app s'affichait en carré
+    // plein dans la barre d'état.
+    const android = AndroidInitializationSettings('ic_notification');
     const ios = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
@@ -84,27 +103,11 @@ class NotificationService {
     try {
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp ?? false) {
-        _launchContactId = _contactIdFrom(launch!.notificationResponse?.payload);
+        final payload = launch!.notificationResponse?.payload;
+        _launchContactId = _contactIdFrom(payload);
+        _launchRoute = _routeFrom(payload);
       }
     } catch (_) {}
-
-    if (requestPermissions) {
-      // iOS + Android 13+. Pas d'alarmes exactes : un rappel d'anniversaire
-      // n'a pas besoin d'être à la minute près, et Google Play réserve
-      // USE_EXACT_ALARM aux réveils/agendas.
-      try {
-        await _plugin
-            .resolvePlatformSpecificImplementation<
-                IOSFlutterLocalNotificationsPlugin>()
-            ?.requestPermissions(alert: true, badge: true, sound: true);
-      } catch (_) {}
-      try {
-        await _plugin
-            .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>()
-            ?.requestNotificationsPermission();
-      } catch (_) {}
-    }
 
     _initialized = true;
   }
@@ -114,10 +117,15 @@ class NotificationService {
     return int.tryParse(payload.substring(_payloadPrefix.length));
   }
 
+  static String? _routeFrom(String? payload) =>
+      payload != null && payload.startsWith(_routePrefix)
+          ? payload.substring(_routePrefix.length)
+          : null;
+
   void _onNotificationTapped(NotificationResponse response) {
-    final payload = response.payload;
-    if (payload != null && payload.startsWith(_routePrefix)) {
-      _routeTaps.add(payload.substring(_routePrefix.length));
+    final route = _routeFrom(response.payload);
+    if (route != null) {
+      _routeTaps.add(route);
       return;
     }
     final id = _contactIdFrom(response.payload);
@@ -136,50 +144,22 @@ class NotificationService {
   /// (Firebase Messaging ne le fait pas lui-même au premier plan).
   Future<void> showPush(
       {required String title, required String body, String? route}) async {
-    if (!_initialized) await init(requestPermissions: false);
+    if (!_initialized) await init();
     await _plugin.show(
       // ID négatif dérivé du texte : pas de collision avec les rappels.
-      -3 - (title.hashCode & 0x0FFFFFFF),
+      -10 - (Object.hash(title, body) & 0x0FFFFFFF),
       title,
       body,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'twins',
-          'Jumeaux d\'anniversaire',
-          channelDescription: 'Nouvelles personnes nées le même jour que vous',
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-        iOS: DarwinNotificationDetails(
-            presentAlert: true, presentBadge: true, presentSound: true),
-      ),
+      _details(body, channel: _communityChannel),
       payload: route == null ? null : '$_routePrefix$route',
     );
   }
 
-  /// Envoie une notification de test avec un vrai message (écran admin).
-  Future<void> sendTestNotificationWithMessage({
-    required Contact contact,
-    required String message,
-  }) async {
+  /// Affiche tout de suite un texte libre (outil de l'écran admin).
+  Future<void> showMessage(
+      {required String title, required String body}) async {
     if (!_initialized) await init();
-    final title = '🎂 Anniversaire de ${contact.name}';
-
-    final details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        'birthday_reminders',
-        'Rappels d\'anniversaire',
-        channelDescription: 'Notifications pour les anniversaires à venir',
-        importance: Importance.high,
-        priority: Priority.high,
-        styleInformation:
-            BigTextStyleInformation(message, contentTitle: title),
-      ),
-      iOS: const DarwinNotificationDetails(
-          presentAlert: true, presentBadge: true, presentSound: true),
-    );
-
-    await _plugin.show(-2, title, message, details);
+    await _plugin.show(-2, title, body, _details(body));
   }
 
   /// IDs de notification : doivent tenir sur 32 bits signés (sinon le plugin
@@ -191,6 +171,9 @@ class NotificationService {
     if (slot < 0) throw ArgumentError.value(daysBefore, 'daysBefore');
     return (contactId.abs() % 200000000) * 10 + slot;
   }
+
+  /// Relance du soir : dernière place de la dizaine du contact.
+  static int eveningId(int contactId) => (contactId.abs() % 200000000) * 10 + 9;
 
   /// Nombre maximal de rappels programmés à la fois.
   static int get maxPending =>
@@ -213,6 +196,17 @@ class NotificationService {
         plan.add(PlannedReminder(notificationId(id, offset), id, at, offset));
       }
     }
+    // Relance du soir, sauf si le souhait de cette année est déjà parti.
+    if (settings.eveningNudge &&
+        settings.offsets.contains(0) &&
+        contact.wishedYear != day.year) {
+      final at = DateTime(
+          day.year, day.month, day.day, ReminderSettings.eveningHour);
+      // Inutile juste après le rappel du jour même.
+      if (at.isAfter(now) && settings.hour <= ReminderSettings.eveningHour - 3) {
+        plan.add(PlannedReminder(eveningId(id), id, at, 0, evening: true));
+      }
+    }
     // Dès que le premier rappel d'un anniversaire entre dans la fenêtre,
     // tous ses rappels sont programmés ensemble : la veille et le jour J ne
     // dépendent pas du rafraîchissement quotidien (que certains téléphones
@@ -231,21 +225,50 @@ class NotificationService {
     return limit == null || all.length <= limit ? all : all.sublist(0, limit);
   }
 
-  static const _channel = AndroidNotificationDetails(
-    'birthday_reminders',
-    'Rappels d\'anniversaire',
-    channelDescription: 'Notifications pour les anniversaires à venir',
-    importance: Importance.high,
-    priority: Priority.high,
-  );
+  static const _remindersChannel = 'birthday_reminders';
 
-  NotificationDetails _details(String body) => NotificationDetails(
+  /// Même identifiant que `default_notification_channel_id`
+  /// (AndroidManifest.xml) : les notifications push l'utilisent aussi.
+  static const _communityChannel = 'twins';
+
+  /// Crée (ou renomme) les canaux dans la langue de l'app : leurs noms sont
+  /// affichés dans les réglages du téléphone.
+  Future<void> _createChannels(String locale) async {
+    final fr = locale == 'fr';
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android == null) return;
+    try {
+      await android.createNotificationChannel(AndroidNotificationChannel(
+        _remindersChannel,
+        fr ? 'Rappels d\'anniversaire' : 'Birthday reminders',
+        description: fr
+            ? 'Les anniversaires de vos proches'
+            : 'Your loved ones\' birthdays',
+        importance: Importance.high,
+      ));
+      await android.createNotificationChannel(AndroidNotificationChannel(
+        _communityChannel,
+        fr ? 'Jumeaux et vœux' : 'Twins and wishes',
+        description: fr
+            ? 'Nouveaux jumeaux d\'anniversaire et vœux reçus'
+            : 'New birthday twins and wishes you receive',
+        importance: Importance.high,
+      ));
+    } catch (e) {
+      debugPrint('⚠️ Canaux de notification: $e');
+    }
+  }
+
+  static NotificationDetails _details(String body,
+          {String channel = _remindersChannel}) =>
+      NotificationDetails(
         android: AndroidNotificationDetails(
-          _channel.channelId,
-          _channel.channelName,
-          channelDescription: _channel.channelDescription,
+          channel,
+          channel, // nom déjà fixé par _createChannels
           importance: Importance.high,
           priority: Priority.high,
+          color: const Color(0xFF3E4569),
           styleInformation: BigTextStyleInformation(body),
         ),
         iOS: const DarwinNotificationDetails(
@@ -253,7 +276,9 @@ class NotificationService {
       );
 
   Future<void> _schedule(PlannedReminder r, String name, String locale) async {
-    final text = reminderText(name, r.daysBefore, locale);
+    final text = r.evening
+        ? eveningText(name, locale)
+        : reminderText(name, r.daysBefore, locale);
     await _plugin.zonedSchedule(
       r.id,
       text.title,
@@ -266,18 +291,45 @@ class NotificationService {
     );
   }
 
+  /// Une opération à la fois : deux reprogrammations simultanées (réglages
+  /// changés coup sur coup) se mélangeaient, et des rappels décochés
+  /// pouvaient rester programmés.
+  Future<void> _queue = Future.value();
+  int _generation = 0;
+
+  Future<void> _serial(Future<void> Function() job) {
+    final run = _queue.then((_) => job());
+    _queue = run.catchError((_) {});
+    return run;
+  }
+
   /// Programme les rappels d'un contact (annule d'abord les anciens).
   /// [settings] est relu depuis l'appareil s'il n'est pas fourni.
   Future<void> scheduleBirthdayReminders(Contact contact, String locale,
-      {ReminderSettings? settings}) async {
-    if (!_initialized) await init();
-    if (contact.id == null) return;
-    await cancelBirthdayReminders(contact.id!);
-    final s = settings ?? await ReminderSettings.load();
-    for (final r in planFor(contact, DateTime.now(), s)) {
-      await _schedule(r, contact.name, locale);
-    }
-  }
+          {ReminderSettings? settings}) =>
+      _serial(() async {
+        if (!_initialized) await init();
+        if (contact.id == null) return;
+        await _cancelFor(contact.id!);
+        final s = settings ?? await ReminderSettings.load();
+        for (final r in planFor(contact, DateTime.now(), s)) {
+          await _schedule(r, contact.name, locale);
+        }
+      });
+
+  /// Relance du soir : pas encore de message pour [name].
+  static ({String title, String body}) eveningText(String name, String locale) =>
+      locale == 'fr'
+          ? (
+              title: '🕯️ Il est encore temps d\'écrire à $name',
+              body: 'C\'est son anniversaire jusqu\'à minuit. '
+                  'Trois mots suffisent 💛'
+            )
+          : (
+              title: '🕯️ There\'s still time to write to $name',
+              body: 'It\'s their birthday until midnight. '
+                  'Three words are enough 💛'
+            );
 
   /// Texte d'un rappel [daysBefore] jours avant l'anniversaire de [name].
   static ({String title, String body}) reminderText(
@@ -356,37 +408,46 @@ class NotificationService {
     }
   }
 
-  Future<void> cancelBirthdayReminders(int contactId) async {
+  Future<void> cancelBirthdayReminders(int contactId) =>
+      _serial(() => _cancelFor(contactId));
+
+  Future<void> _cancelFor(int contactId) async {
     for (final offset in kReminderOffsets) {
       await _plugin.cancel(notificationId(contactId, offset));
     }
+    await _plugin.cancel(eveningId(contactId));
   }
 
   /// Annule les rappels en attente puis reprogramme la fenêtre (les
   /// [maxPending] plus proches). Les notifications déjà affichées restent
-  /// dans le tiroir.
-  Future<void> rescheduleAllReminders(
-      List<Contact> contacts, String locale) async {
-    if (!_initialized) await init(requestPermissions: false);
-    await _plugin.cancelAllPendingNotifications();
-    final settings = await ReminderSettings.load();
-    final names = {
-      for (final c in contacts)
-        if (c.id != null) c.id!: c.name,
-    };
-    for (final r in planAll(contacts, DateTime.now(), settings,
-        limit: maxPending)) {
-      try {
-        await _schedule(r, names[r.contactId] ?? '', locale);
-      } catch (e) {
-        debugPrint('❌ Rappel non programmé (contact ${r.contactId}): $e');
+  /// dans le tiroir. Un appel plus récent remplace celui en cours.
+  Future<void> rescheduleAllReminders(List<Contact> contacts, String locale) {
+    final generation = ++_generation;
+    return _serial(() async {
+      if (generation != _generation) return;
+      if (!_initialized) await init();
+      await _createChannels(locale);
+      await _plugin.cancelAllPendingNotifications();
+      final settings = await ReminderSettings.load();
+      final names = {
+        for (final c in contacts)
+          if (c.id != null) c.id!: c.name,
+      };
+      for (final r in planAll(contacts, DateTime.now(), settings,
+          limit: maxPending)) {
+        if (generation != _generation) return;
+        try {
+          await _schedule(r, names[r.contactId] ?? '', locale);
+        } catch (e) {
+          debugPrint('❌ Rappel non programmé (contact ${r.contactId}): $e');
+        }
       }
-    }
+    });
   }
 
   /// Les notifications sont-elles autorisées pour l'app ? (null : inconnu)
   Future<bool?> notificationsEnabled() async {
-    if (!_initialized) await init(requestPermissions: false);
+    if (!_initialized) await init();
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
@@ -400,7 +461,7 @@ class NotificationService {
 
   /// Redemande l'autorisation (Android 13+, iOS). Renvoie l'état obtenu.
   Future<bool?> requestPermission() async {
-    if (!_initialized) await init(requestPermissions: false);
+    if (!_initialized) await init();
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
@@ -416,11 +477,14 @@ class NotificationService {
 
   /// Affiche tout de suite un rappel d'exemple (réglages : « Tester »).
   Future<void> showTestReminder(String name, String locale) async {
-    if (!_initialized) await init(requestPermissions: false);
+    if (!_initialized) await init();
+    await _createChannels(locale);
     final text = reminderText(name, 0, locale);
     await _plugin.show(-4, text.title, text.body, _details(text.body));
   }
 
-  Future<void> cancel(int id) async => _plugin.cancel(id);
-  Future<void> cancelAll() async => _plugin.cancelAll();
+  Future<void> cancelAll() {
+    _generation++; // abandonne une reprogrammation en cours
+    return _serial(() async => _plugin.cancelAll());
+  }
 }

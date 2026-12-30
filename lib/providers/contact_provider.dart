@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/contact.dart';
 import '../services/db_helper.dart';
+import '../services/home_widget_service.dart';
 import '../services/notification_service.dart';
 import '../services/firebase_sync_service.dart';
 import '../services/analytics_service.dart';
@@ -15,6 +16,8 @@ class ContactProvider extends ChangeNotifier {
   List<Contact> _contacts = [];
   bool _loading = false;
   bool _syncing = false;
+  DateTime? _lastSync;
+  DateTime _lastDay = _today();
 
   /// Langue des rappels, mémorisée pour les reprogrammations suivantes.
   String _locale = 'fr';
@@ -40,44 +43,53 @@ class ContactProvider extends ChangeNotifier {
         _notif = notif ?? NotificationService(),
         _firebaseSync = null;
 
+  static DateTime _today() => DateUtils.dateOnly(DateTime.now());
+  static int _now() => DateTime.now().millisecondsSinceEpoch;
+
+  bool get _online => _firebaseSync?.isUserAuthenticated ?? false;
+
   Future<void> loadContacts(
       {String locale = 'fr', bool syncWithFirebase = true}) async {
     _locale = locale;
     _loading = true;
     notifyListeners();
-    // try/finally : une erreur ne doit jamais laisser l'overlay de chargement
-    // affiché indéfiniment au-dessus de l'accueil.
+    // try/finally : une erreur ne doit jamais laisser l'indicateur de
+    // chargement affiché indéfiniment.
     try {
-      try {
-        final imported = await _db.importMessagesIfEmpty();
-        if (imported > 0) {
-          debugPrint('Imported $imported messages into local database');
-        }
-      } catch (_) {}
-
+      // Les contacts de l'appareil d'abord, affichés sans attendre le réseau.
       _contacts = await _db.getContacts();
-
-      // Synchroniser avec Firebase si connecté
-      if (syncWithFirebase &&
-          _firebaseSync != null &&
-          _firebaseSync!.isUserAuthenticated) {
-        await _syncWithFirebase();
-      }
     } catch (e) {
       debugPrint('❌ Erreur chargement contacts: $e');
     } finally {
       _loading = false;
       notifyListeners();
     }
+    if (syncWithFirebase && _online) await _syncWithFirebase();
 
     // Les rappels sont programmés après l'affichage : ils ne bloquent pas l'UI.
-    await _scheduleAll(locale);
+    await _scheduleAll();
   }
 
-  Future<void> _scheduleAll(String locale) async {
+  /// L'app revient au premier plan : le jour a pu changer (« Demain » devient
+  /// « Aujourd'hui ») et un autre appareil a pu modifier les contacts.
+  Future<void> onResume({DateTime? now}) async {
+    final at = now ?? DateTime.now();
+    final day = DateUtils.dateOnly(at);
+    if (day != _lastDay) {
+      _lastDay = day;
+      notifyListeners();
+      await _scheduleAll();
+    }
+    final last = _lastSync;
+    if (_online && (last == null || at.difference(last).inMinutes >= 15)) {
+      await _syncWithFirebase();
+    }
+  }
+
+  Future<void> _scheduleAll() async {
+    unawaited(HomeWidgetService().update(_contacts, _locale));
     try {
-      await _notif.init();
-      await _notif.rescheduleAllReminders(List<Contact>.of(_contacts), locale);
+      await _notif.rescheduleAllReminders(List<Contact>.of(_contacts), _locale);
     } catch (e) {
       debugPrint('❌ Programmation des rappels impossible: $e');
     }
@@ -88,7 +100,7 @@ class ContactProvider extends ChangeNotifier {
     try {
       await _notif.scheduleBirthdayReminders(c, locale);
     } catch (e) {
-      debugPrint('❌ Rappels non programmés pour ${c.name}: $e');
+      debugPrint('❌ Rappels non programmés: $e');
     }
   }
 
@@ -105,37 +117,51 @@ class ContactProvider extends ChangeNotifier {
 
   /// Synchronisation avec Firebase : fusion par UUID (voir [planMerge]).
   Future<void> _syncWithFirebase() async {
-    if (_firebaseSync == null || !_firebaseSync!.isUserAuthenticated) return;
+    if (!_online || _syncing) return;
 
     _syncing = true;
     notifyListeners();
 
     try {
       final remote = await _firebaseSync!.getAllContacts();
-      final plan = planMerge(_contacts, remote);
+      if (remote == null) return; // hors ligne : rien de fiable à fusionner
+      // Relu après l'attente réseau : une fiche a pu être ajoutée entre-temps.
+      final local = List<Contact>.from(await _db.getContacts());
+      final plan =
+          planMerge(local, remote.contacts, deletedRemotely: remote.deleted);
 
-      for (final dup in plan.deleteLocal) {
-        await _db.deleteContact(dup.id!);
-        await _notif.cancelBirthdayReminders(dup.id!);
+      for (final gone in plan.deleteLocal) {
+        await _db.deleteContact(gone.id!);
+        await _notif.cancelBirthdayReminders(gone.id!);
+        // Un doublon peut partager la photo de la fiche conservée.
+        if (!local.any((l) =>
+            l.id != gone.id &&
+            l.imageUri == gone.imageUri &&
+            !plan.deleteLocal.contains(l))) {
+          unawaited(ContactPhotoStore().delete(gone.imageUri));
+        }
       }
       for (final entry in plan.adoptUuid.entries) {
         await _db.setContactUuid(entry.key, entry.value);
       }
-      for (final uuid in plan.deleteRemote) {
-        await _firebaseSync!.deleteContact(uuid);
+      for (final contact in plan.updateLocally) {
+        await _db.updateContact(contact);
       }
       for (final contact in plan.insertLocally) {
         await _db.insertContact(contact);
       }
+      for (final uuid in plan.deleteRemote) {
+        unawaited(_firebaseSync!.deleteContact(uuid));
+      }
       for (final contact in plan.upload) {
-        await _firebaseSync!.saveContact(contact);
+        unawaited(_firebaseSync!.saveContact(contact));
       }
-      if (plan.adoptUuid.isNotEmpty ||
-          plan.insertLocally.isNotEmpty ||
-          plan.deleteLocal.isNotEmpty) {
+      _lastSync = DateTime.now();
+      if (plan.changesLocal) {
         _contacts = await _db.getContacts();
+        notifyListeners();
+        await _scheduleAll();
       }
-      debugPrint('✅ Synchronisation Firebase terminée');
     } catch (e) {
       debugPrint('❌ Erreur synchronisation Firebase: $e');
     } finally {
@@ -146,19 +172,26 @@ class ContactProvider extends ChangeNotifier {
 
   /// Décide comment fusionner les contacts locaux et ceux de Firebase.
   ///
-  /// - Même UUID : rien à faire.
+  /// - Même UUID : la version modifiée le plus récemment l'emporte
+  ///   ([Contact.updatedAt]). À égalité, rien à faire.
+  /// - Supprimé sur un autre appareil ([deletedRemotely] : UUID -> date) :
+  ///   retiré ici aussi, sauf s'il a été modifié ici après la suppression.
   /// - Contact distant inconnu localement mais identique (nom + date) à un
   ///   contact local dont l'UUID n'est pas encore sur Firebase : le contact
   ///   local adopte l'UUID distant. (Supprimer le distant ferait boucler deux
   ///   appareils qui ont chacun créé le même contact.)
   /// - Identique à un contact local déjà associé : vrai doublon, supprimé.
   /// - Sinon : nouveau contact, inséré localement.
-  /// - Les contacts locaux absents de Firebase y sont envoyés.
+  /// - Les contacts locaux inconnus de Firebase y sont envoyés.
   /// - Les doublons exacts sont fusionnés : fiches locales identiques (voir
   ///   [_exactKey]) et contacts distants identiques entre eux.
   static ContactMergePlan planMerge(
-      List<Contact> allLocal, List<Contact> remote) {
-    final remoteUuids = {for (final r in remote) r.uuid};
+      List<Contact> allLocal, List<Contact> remote,
+      {Map<String, int> deletedRemotely = const {}}) {
+    final remoteByUuid = {
+      for (final r in remote)
+        if (r.uuid != null) r.uuid!: r,
+    };
     final plan = ContactMergePlan();
 
     // Doublons locaux : on garde la fiche la plus ancienne.
@@ -167,11 +200,12 @@ class ContactProvider extends ChangeNotifier {
     final sorted = [...allLocal]
       ..sort((a, b) => (a.id ?? 0).compareTo(b.id ?? 0));
     for (final l in sorted) {
-      if (l.id != null && !seen.add(_exactKey(l))) {
+      final gone = deletedRemotely[l.uuid];
+      if (l.id != null && gone != null && gone >= l.updatedAt) {
         plan.deleteLocal.add(l);
-        if (l.uuid != null && remoteUuids.contains(l.uuid)) {
-          plan.deleteRemote.add(l.uuid!);
-        }
+      } else if (l.id != null && !seen.add(_exactKey(l))) {
+        plan.deleteLocal.add(l);
+        if (remoteByUuid.containsKey(l.uuid)) plan.deleteRemote.add(l.uuid!);
       } else {
         local.add(l);
       }
@@ -179,14 +213,27 @@ class ContactProvider extends ChangeNotifier {
     final deletedUuids = {for (final d in plan.deleteLocal) d.uuid};
     final localUuids = {for (final l in local) l.uuid};
     // Contacts locaux déjà associés à un document distant (par UUID ou
-    // adoption) : clé de dédoublonnage -> contact.
+    // adoption).
     final claimed = <int?>{
       for (final l in local)
-        if (remoteUuids.contains(l.uuid)) l.id,
+        if (remoteByUuid.containsKey(l.uuid)) l.id,
     };
     final byKey = <String, Contact>{};
     for (final l in local) {
       byKey.putIfAbsent(_dedupKey(l), () => l);
+    }
+
+    // Fiches connues des deux côtés : la plus récente gagne.
+    for (final l in local) {
+      final r = remoteByUuid[l.uuid];
+      if (r == null) continue;
+      if (r.updatedAt > l.updatedAt) {
+        // L'ID et la photo appartiennent à cet appareil.
+        plan.updateLocally
+            .add(r.copyWith(id: l.id, uuid: l.uuid, imageUri: l.imageUri));
+      } else if (l.updatedAt > r.updatedAt) {
+        plan.upload.add(l);
+      }
     }
 
     final inserted = <String>{};
@@ -219,14 +266,8 @@ class ContactProvider extends ChangeNotifier {
   }
 
   Future<void> addContact(Contact contact, {String? locale}) async {
-    // L'UUID (ID Firestore, stable entre appareils) est attribué avant
-    // l'insertion ; l'ID local (rappels) est attribué par SQLite.
-    final withUuid =
-        contact.uuid == null ? contact.copyWith(uuid: Contact.newUuid()) : contact;
-    final id = await _db.insertContact(withUuid) as int;
-    final c = withUuid.copyWith(id: id);
+    final c = await _insert(contact);
     await _scheduleFor(c, locale ?? _locale);
-    _saveRemote(c);
 
     // Analytics: Track contact added
     AnalyticsService().logContactAdded(
@@ -237,36 +278,39 @@ class ContactProvider extends ChangeNotifier {
     await _refresh();
   }
 
-  /// Ajoute plusieurs contacts (import du carnet) : une seule relecture à
-  /// la fin au lieu d'une par contact.
+  /// L'UUID (ID Firestore, stable entre appareils) est attribué avant
+  /// l'insertion ; l'ID local (rappels) est attribué par SQLite.
+  Future<Contact> _insert(Contact contact) async {
+    final fresh = contact.copyWith(
+        uuid: contact.uuid ?? Contact.newUuid(), updatedAt: _now());
+    final id = await _db.insertContact(fresh) as int;
+    final c = fresh.copyWith(id: id);
+    _saveRemote(c);
+    return c;
+  }
+
+  /// Ajoute plusieurs contacts (import du carnet) : une seule relecture et
+  /// une seule programmation des rappels, qui respecte ainsi le nombre
+  /// maximal d'alarmes du téléphone même pour un très gros carnet.
   Future<int> addContacts(List<Contact> contacts, {String? locale}) async {
-    var added = 0;
     for (final contact in contacts) {
-      final withUuid = contact.uuid == null
-          ? contact.copyWith(uuid: Contact.newUuid())
-          : contact;
-      final id = await _db.insertContact(withUuid) as int;
-      final c = withUuid.copyWith(id: id);
-      await _scheduleFor(c, locale ?? _locale);
-      _saveRemote(c);
-      added++;
+      await _insert(contact);
     }
-    if (added > 0) {
-      AnalyticsService().logContactsImported(count: added);
+    if (contacts.isNotEmpty) {
+      AnalyticsService().logContactsImported(count: contacts.length);
       await _refresh();
+      await _scheduleAll();
     }
-    return added;
+    return contacts.length;
   }
 
   Future<void> updateContact(Contact contact, {String? locale}) async {
-    // Les écrans d'édition reconstruisent le contact sans son UUID.
-    final c = contact.uuid != null || contact.id == null
-        ? contact
-        : contact.copyWith(uuid: byId(contact.id!)?.uuid);
-    final previousPhoto = c.id == null ? null : byId(c.id!)?.imageUri;
+    final previous = contact.id == null ? null : byId(contact.id!);
+    final c = contact.copyWith(
+        uuid: contact.uuid ?? previous?.uuid, updatedAt: _now());
     await _db.updateContact(c);
-    if (previousPhoto != c.imageUri) {
-      unawaited(ContactPhotoStore().delete(previousPhoto));
+    if (previous?.imageUri != c.imageUri) {
+      unawaited(ContactPhotoStore().delete(previous?.imageUri));
     }
     await _scheduleFor(c, locale ?? _locale); // annule puis reprogramme
     _saveRemote(c);
@@ -277,6 +321,16 @@ class ContactProvider extends ChangeNotifier {
     );
 
     await _refresh();
+  }
+
+  /// Note que l'anniversaire de cette année a été souhaité (ou annule).
+  /// Le rappel du soir est retiré.
+  Future<void> setWished(int id, bool wished, {DateTime? now}) async {
+    final contact = byId(id);
+    final birth = contact == null ? null : parseBirthDate(contact.date);
+    if (contact == null || birth == null) return;
+    final year = lastBirthday(birth, now ?? DateTime.now()).year;
+    await updateContact(contact.copyWith(wishedYear: wished ? year : null));
   }
 
   Future<void> deleteContact(int id) async {
@@ -301,9 +355,7 @@ class ContactProvider extends ChangeNotifier {
 
     // Supprimer de Firebase (sans attendre : voir _saveRemote).
     final uuid = contact?.uuid;
-    if (uuid != null &&
-        _firebaseSync != null &&
-        _firebaseSync!.isUserAuthenticated) {
+    if (uuid != null && _online) {
       unawaited(_firebaseSync!.deleteContact(uuid));
     }
   }
@@ -314,15 +366,14 @@ class ContactProvider extends ChangeNotifier {
   Future<void> _refresh() async {
     _contacts = await _db.getContacts();
     notifyListeners();
+    unawaited(HomeWidgetService().update(_contacts, _locale));
   }
 
   /// Envoie le contact à Firestore sans l'attendre : hors ligne, la future
   /// ne se termine qu'au retour du réseau (le SDK a déjà mis l'écriture en
   /// file d'attente), ce qui bloquait la feuille d'ajout.
   void _saveRemote(Contact c) {
-    if (_firebaseSync != null && _firebaseSync!.isUserAuthenticated) {
-      unawaited(_firebaseSync!.saveContact(c));
-    }
+    if (_online) unawaited(_firebaseSync!.saveContact(c));
   }
 
   /// Efface les contacts locaux et annule tous les rappels (déconnexion), pour
@@ -336,18 +387,15 @@ class ContactProvider extends ChangeNotifier {
     await _db.clearUserData();
     await ContactPhotoStore().clear();
     _contacts = [];
+    _lastSync = null;
+    unawaited(HomeWidgetService().update(const [], _locale));
     notifyListeners();
   }
 
-  /// Forcer une synchronisation manuelle
-  Future<void> forceSyncWithFirebase() async {
-    await _syncWithFirebase();
-  }
-
   /// Reschedule all birthday reminders when language changes
-  Future<void> rescheduleAllReminders(String locale) async {
+  Future<void> rescheduleAllReminders(String locale) {
     _locale = locale;
-    await _notif.rescheduleAllReminders(_contacts, locale);
+    return _scheduleAll();
   }
 
   /// Contacts dont l'anniversaire tombe dans les [days] prochains jours
@@ -364,6 +412,28 @@ class ContactProvider extends ChangeNotifier {
     }
     withDays.sort((a, b) => a.$2.compareTo(b.$2));
     return [for (final (c, _) in withDays) c];
+  }
+
+  /// Anniversaires passés depuis 1 à [days] jours et pas encore souhaités :
+  /// il n'est pas trop tard.
+  List<(Contact, int)> belated(int days, {DateTime? now}) {
+    final today = now ?? DateTime.now();
+    final out = <(Contact, int)>[];
+    for (final c in _contacts) {
+      final birth = parseBirthDate(c.date);
+      if (birth == null || isWished(c, now: today)) continue;
+      final since = daysSinceBirthday(birth, today);
+      if (since >= 1 && since <= days) out.add((c, since));
+    }
+    out.sort((a, b) => a.$2.compareTo(b.$2));
+    return out;
+  }
+
+  /// Le dernier anniversaire de [c] a-t-il été souhaité ?
+  static bool isWished(Contact c, {DateTime? now}) {
+    final birth = parseBirthDate(c.date);
+    return birth != null &&
+        c.wishedYear == lastBirthday(birth, now ?? DateTime.now()).year;
   }
 
   /// Contact par ID (ouverture depuis une notification).
@@ -383,8 +453,16 @@ class ContactMergePlan {
   final List<String> deleteRemote = [];
   /// Contacts distants à insérer localement.
   final List<Contact> insertLocally = [];
+  /// Contacts modifiés plus récemment sur un autre appareil.
+  final List<Contact> updateLocally = [];
   /// Contacts locaux à envoyer à Firebase.
   final List<Contact> upload = [];
-  /// Doublons locaux exacts à supprimer.
+  /// Doublons locaux et contacts supprimés sur un autre appareil.
   final List<Contact> deleteLocal = [];
+
+  bool get changesLocal =>
+      adoptUuid.isNotEmpty ||
+      insertLocally.isNotEmpty ||
+      updateLocally.isNotEmpty ||
+      deleteLocal.isNotEmpty;
 }

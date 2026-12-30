@@ -42,6 +42,23 @@ int daysUntilBirthday(DateTime birthDate, DateTime now) {
       .inDays;
 }
 
+/// Dernier anniversaire fêté (aujourd'hui inclus), à minuit.
+DateTime lastBirthday(DateTime birthDate, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final thisYear = birthdayInYear(birthDate, now.year);
+  return thisYear.isAfter(today)
+      ? birthdayInYear(birthDate, now.year - 1)
+      : thisYear;
+}
+
+/// Nombre de jours depuis le dernier anniversaire (0 = aujourd'hui).
+int daysSinceBirthday(DateTime birthDate, DateTime now) {
+  final last = lastBirthday(birthDate, now);
+  return DateTime.utc(now.year, now.month, now.day)
+      .difference(DateTime.utc(last.year, last.month, last.day))
+      .inDays;
+}
+
 /// Date d'un contact (ISO 8601) ou `null` si invalide.
 DateTime? parseBirthDate(String iso) =>
     iso.isEmpty ? null : DateTime.tryParse(iso);

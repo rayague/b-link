@@ -91,7 +91,8 @@ class _WishesScreenState extends State<WishesScreen> {
                       ),
                       const SizedBox(height: Space.xs),
                       Text(
-                        snap.connectionState != ConnectionState.done
+                        snap.connectionState != ConnectionState.done ||
+                                snap.hasError
                             ? ' '
                             : l10n
                                 .translate(wishes.length == 1
@@ -109,6 +110,11 @@ class _WishesScreenState extends State<WishesScreen> {
                   const Padding(
                     padding: EdgeInsets.all(Space.xxl),
                     child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (snap.hasError)
+                  GlassCard(
+                    child: LoadError(
+                        onRetry: () => setState(() => _wishes = _load())),
                   )
                 else if (wishes.isEmpty)
                   GlassCard(

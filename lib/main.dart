@@ -14,6 +14,8 @@ import 'providers/auth_provider.dart';
 import 'providers/contact_provider.dart';
 import 'services/analytics_service.dart';
 import 'services/connectivity_service.dart';
+import 'services/contact_photo_store.dart';
+import 'services/db_helper.dart';
 import 'services/messaging_service.dart';
 import 'services/notification_service.dart';
 import 'screens/onboarding_screen.dart';
@@ -35,21 +37,23 @@ import 'providers/profile_provider.dart';
 import 'services/background_sync.dart';
 import 'widgets/consent_dialog.dart';
 import 'theme/app_theme.dart';
+import 'widgets/ui/components.dart';
 import 'widgets/ui/glass.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform as dynamic);
-  } catch (_) {
-    // If Firebase isn't configured yet (no firebase_options.dart), continue without it.
+        options: DefaultFirebaseOptions.currentPlatform);
+  } catch (e) {
+    debugPrint('⚠️ Firebase indisponible: $e');
   }
 
   // Connectivité (bannière hors ligne). La synchro est gérée par Firestore.
   ConnectivityService().initialize();
   // RGPD : applique le choix enregistré avant tout événement analytics.
   await AnalyticsService().loadConsent();
+  await ContactPhotoStore.prepare();
 
   runApp(const RootApp());
 }
@@ -75,6 +79,11 @@ class RootApp extends StatelessWidget {
 class _App extends StatelessWidget {
   const _App();
 
+  // Construits une fois : l'app se reconstruit à chaque changement de
+  // langue ou de thème.
+  static final _light = AppTheme.light();
+  static final _dark = AppTheme.dark();
+
   @override
   Widget build(BuildContext context) {
     final themeProv = Provider.of<ThemeProvider>(context);
@@ -83,8 +92,8 @@ class _App extends StatelessWidget {
     return MaterialApp(
       title: 'B-Link',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: _light,
+      darkTheme: _dark,
       themeMode: themeProv.mode,
       locale: localeProv.locale,
       supportedLocales: const [Locale('en'), Locale('fr')],
@@ -127,9 +136,27 @@ class EntryPointStateful extends StatefulWidget {
   State<EntryPointStateful> createState() => _EntryPointStatefulState();
 }
 
-class _EntryPointStatefulState extends State<EntryPointStateful> {
+class _EntryPointStatefulState extends State<EntryPointStateful>
+    with WidgetsBindingObserver {
   bool _started = false;
   bool _ready = false;
+
+  /// Première connexion sans réseau : on ne sait pas encore si le compte a
+  /// un profil.
+  bool _unreachable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _ready) {
+      context.read<ContactProvider>().onResume();
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -150,25 +177,45 @@ class _EntryPointStatefulState extends State<EntryPointStateful> {
     }
   }
 
-  /// Charge le profil ; sans date de naissance l'app n'a pas de sens, donc on
-  /// envoie vers l'inscription du profil avant d'afficher l'accueil.
+  /// Affiche l'accueil dès que le profil gardé sur l'appareil est lu ; le
+  /// serveur est consulté ensuite, en arrière-plan. Sans profil connu, on
+  /// demande au serveur : sans date de naissance l'app n'a pas de sens, et
+  /// un compte vraiment nouveau passe par l'inscription.
   Future<void> _bootstrap() async {
     final profile = Provider.of<ProfileProvider>(context, listen: false);
     final contacts = Provider.of<ContactProvider>(context, listen: false);
     final locale = Provider.of<LocaleProvider>(context, listen: false);
 
-    final reliable = await profile.load();
-    if (!mounted) return;
-    if (profile.profile == null && reliable) {
-      Navigator.of(context).pushReplacementNamed('/profile-register');
-      return;
+    if (await profile.loadLocal()) {
+      unawaited(profile.syncNow());
+    } else {
+      final reliable = await profile.load();
+      if (!mounted) return;
+      if (profile.profile == null) {
+        if (reliable) {
+          Navigator.of(context).pushReplacementNamed('/profile-register');
+        } else {
+          setState(() => _unreachable = true);
+        }
+        return;
+      }
     }
-    setState(() => _ready = true);
-    // RGPD : demander le consentement aux statistiques (une seule fois).
-    await askAnalyticsConsentIfNeeded(context);
     if (!mounted) return;
-    // start loading contacts (this will import messages)
-    await contacts.loadContacts(locale: locale.locale.languageCode);
+    setState(() {
+      _ready = true;
+      _unreachable = false;
+    });
+    final loading =
+        contacts.loadContacts(locale: locale.locale.languageCode);
+    // RGPD : demander le consentement aux statistiques (une seule fois),
+    // puis l'autorisation des notifications, l'une après l'autre.
+    await askAnalyticsConsentIfNeeded(context);
+    await loading;
+    if (!mounted) return;
+    await NotificationService().requestPermission();
+    if (!mounted) return;
+    // Banque de messages : prête avant qu'on ouvre la première feuille.
+    unawaited(DBHelper().importMessagesIfEmpty().catchError((_) => 0));
 
     // Toucher un rappel ouvre la fiche du contact (app ouverte ou lancée
     // depuis la notification).
@@ -176,6 +223,8 @@ class _EntryPointStatefulState extends State<EntryPointStateful> {
     _tapSub ??= notifications.contactTaps.listen(_openContact);
     final launchId = notifications.takeLaunchContactId();
     if (launchId != null) _openContact(launchId);
+    final launchRoute = notifications.takeLaunchRoute();
+    if (launchRoute != null) _openRoute(launchRoute);
 
     // Notifications push "nouveau jumeau d'anniversaire".
     final messaging = MessagingService();
@@ -204,6 +253,7 @@ class _EntryPointStatefulState extends State<EntryPointStateful> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tapSub?.cancel();
     for (final s in _pushSubs) {
       s.cancel();
@@ -213,6 +263,17 @@ class _EntryPointStatefulState extends State<EntryPointStateful> {
 
   @override
   Widget build(BuildContext context) {
+    if (_unreachable) {
+      return AppScaffold(
+        showAppBar: false,
+        body: Center(
+          child: LoadError(onRetry: () {
+            setState(() => _unreachable = false);
+            _bootstrap();
+          }),
+        ),
+      );
+    }
     if (!_ready) {
       return const AmbientBackground(
         child: Center(child: CircularProgressIndicator()),

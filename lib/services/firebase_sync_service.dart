@@ -4,6 +4,33 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/contact.dart';
 import '../models/user_profile.dart';
 
+/// Contacts lus sur le serveur : les fiches, et la date de suppression de
+/// celles qui ont été effacées depuis un autre appareil.
+class RemoteContacts {
+  final List<Contact> contacts;
+  final Map<String, int> deleted;
+  const RemoteContacts(this.contacts, this.deleted);
+
+  /// [docs] : identifiant du document -> données.
+  factory RemoteContacts.parse(Map<String, Map<String, dynamic>> docs) {
+    final contacts = <Contact>[];
+    final deleted = <String, int>{};
+    docs.forEach((uuid, data) {
+      if (data['deleted'] == true) {
+        deleted[uuid] = (data['updatedAt'] as num?)?.toInt() ?? 0;
+        return;
+      }
+      contacts.add(Contact.fromMap({
+        ...data,
+        'id': null, // l'ID local est propre à chaque appareil
+        'imageUri': null, // chemin d'un fichier d'un autre appareil
+        'uuid': uuid,
+      }));
+    });
+    return RemoteContacts(contacts, deleted);
+  }
+}
+
 /// Accès Firestore : profil (privé + projection publique), contacts,
 /// statistiques. Le SDK Firestore gère lui-même le cache hors ligne et la
 /// file d'écriture : aucune file de synchronisation maison n'est nécessaire.
@@ -138,7 +165,7 @@ class FirebaseSyncService {
   Future<void> saveContact(Contact contact) async {
     if (_userId == null) return;
     if (contact.uuid == null) {
-      debugPrint('⚠️ Contact "${contact.name}" sans UUID, non synchronisé');
+      debugPrint('⚠️ Contact sans UUID, non synchronisé');
       return;
     }
 
@@ -150,42 +177,36 @@ class FirebaseSyncService {
       data['userId'] = _userId;
       data['lastUpdated'] = FieldValue.serverTimestamp();
       await _contacts.doc(contact.uuid).set(data, SetOptions(merge: true));
-      debugPrint('✅ Contact "${contact.name}" sauvegardé dans Firebase');
     } catch (e) {
       debugPrint('❌ Erreur sauvegarde contact: $e');
     }
   }
 
-  /// Récupérer tous les contacts depuis Firebase (sans ID local : chaque
-  /// appareil attribue le sien). L'UUID est l'ID du document.
-  Future<List<Contact>> getAllContacts() async {
-    if (_userId == null) return [];
-
-    try {
-      final snapshot = await _contacts.get();
-      final contacts = snapshot.docs.map((doc) {
-        final data = doc.data()
-          ..remove('id')
-          ..remove('imageUri') // chemin local d'un autre appareil
-          ..['uuid'] = doc.id;
-        return Contact.fromJson(data);
-      }).toList();
-
-      debugPrint('✅ ${contacts.length} contacts récupérés depuis Firebase');
-      return contacts;
-    } catch (e) {
-      debugPrint('❌ Erreur récupération contacts: $e');
-      return [];
-    }
+  /// Contacts du compte, tels que le serveur les connaît.
+  ///
+  /// Renvoie null si le serveur n'a pas répondu (hors ligne) : une réponse
+  /// du seul cache peut être vide ou ancienne, et la fusion renverrait alors
+  /// des fiches périmées ou supprimées. Les erreurs sont propagées.
+  Future<RemoteContacts?> getAllContacts() async {
+    if (_userId == null) return null;
+    final snapshot = await _contacts.get();
+    if (snapshot.metadata.isFromCache) return null;
+    return RemoteContacts.parse({
+      for (final doc in snapshot.docs) doc.id: doc.data(),
+    });
   }
 
-  /// Supprimer un contact de Firebase
+  /// Supprime un contact : le document est vidé et marqué « supprimé », pour
+  /// que les autres appareils du compte le retirent aussi (un document
+  /// simplement absent serait renvoyé par eux).
   Future<void> deleteContact(String uuid) async {
     if (_userId == null) return;
-
     try {
-      await _contacts.doc(uuid).delete();
-      debugPrint('✅ Contact supprimé de Firebase');
+      await _contacts.doc(uuid).set({
+        'deleted': true,
+        'updatedAt': DateTime.now().millisecondsSinceEpoch,
+        'lastUpdated': FieldValue.serverTimestamp(),
+      });
     } catch (e) {
       debugPrint('❌ Erreur suppression contact: $e');
     }

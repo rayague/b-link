@@ -98,11 +98,21 @@ void main() {
     await db.close();
   });
 
+  test('gift ideas, wished year and edit date are added', () async {
+    final db = await openCurrent(await legacyDb(version: 2));
+    expect(await columns(db, 'contact'),
+        containsAll(['notes', 'wishedYear', 'updatedAt']));
+    // Fiches d'avant : aucune version ne l'emporte sur l'autre.
+    expect((await db.query('contact')).map((c) => c['updatedAt']), [0, 0]);
+    await db.close();
+  });
+
   test('fresh install creates the current schema', () async {
     final db = await openCurrent(p.join(tmp.path, 'fresh.db'));
     expect(await tables(db), containsAll(['contact', 'messages', 'meta']));
     expect(await tables(db), isNot(contains('profiles')));
-    expect(await columns(db, 'contact'), containsAll(['uuid', 'phone']));
+    expect(await columns(db, 'contact'),
+        containsAll(['uuid', 'phone', 'notes', 'wishedYear', 'updatedAt']));
     expect(await columns(db, 'messages'), contains('lang'));
     expect(await db.getVersion(), DBHelper.schemaVersion);
     await db.close();

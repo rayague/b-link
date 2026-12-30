@@ -18,6 +18,10 @@ class ProfileProvider extends ChangeNotifier {
   bool _syncing = false;
   bool _hiddenByModeration = false;
 
+  /// Incrémenté à chaque enregistrement : une lecture du serveur commencée
+  /// avant n'écrase pas ce qui vient d'être saisi.
+  int _revision = 0;
+
   ProfileProvider({ProfileService? service, FirebaseSyncService? firebaseSync})
       : _service = service ?? ProfileService(),
         _firebaseSync = firebaseSync ?? FirebaseSyncService();
@@ -28,13 +32,9 @@ class ProfileProvider extends ChangeNotifier {
   /// Profil masqué de l'annuaire suite à des signalements (moderation/{uid}).
   bool get hiddenByModeration => _hiddenByModeration;
 
-  /// Charge le profil (local puis Firebase).
-  ///
-  /// Retourne `true` si l'état est fiable : soit un profil a été trouvé, soit
-  /// Firebase a confirmé qu'il n'en existe pas. Retourne `false` si Firebase
-  /// était injoignable et qu'aucun profil local n'existe : dans ce cas on ne
-  /// doit pas forcer une nouvelle inscription (risque d'écraser le profil).
-  Future<bool> load() async {
+  /// Charge le profil gardé sur l'appareil, sans réseau. Renvoie `true` s'il
+  /// existe : l'accueil peut s'afficher tout de suite, [syncNow] suit.
+  Future<bool> loadLocal() async {
     final currentUid = FirebaseAuth.instance.currentUser?.uid;
     final local = await _service.loadLocal();
     // Ignorer un profil local appartenant à un autre compte (même appareil).
@@ -42,8 +42,19 @@ class ProfileProvider extends ChangeNotifier {
         (currentUid == null || local.uid == null || local.uid == currentUid)) {
       _profile = local;
       notifyListeners();
+      return true;
     }
+    return false;
+  }
 
+  /// Charge le profil (local puis Firebase).
+  ///
+  /// Retourne `true` si l'état est fiable : soit un profil a été trouvé, soit
+  /// Firebase a confirmé qu'il n'en existe pas. Retourne `false` si Firebase
+  /// était injoignable et qu'aucun profil local n'existe : dans ce cas on ne
+  /// doit pas forcer une nouvelle inscription (risque d'écraser le profil).
+  Future<bool> load() async {
+    await loadLocal();
     if (!_firebaseSync.isUserAuthenticated) return _profile != null;
     final reached = await _syncFromFirebase();
     return reached || _profile != null;
@@ -54,12 +65,14 @@ class ProfileProvider extends ChangeNotifier {
   Future<bool> _syncFromFirebase() async {
     _syncing = true;
     notifyListeners();
+    final revision = _revision;
 
     try {
-      final firebaseProfile =
-          await _firebaseSync.getUserProfile(rethrowErrors: true);
+      final firebaseProfile = await _firebaseSync
+          .getUserProfile(rethrowErrors: true)
+          .timeout(_serverAckTimeout);
       _hiddenByModeration = await _firebaseSync.isHiddenByModeration();
-      if (firebaseProfile != null) {
+      if (firebaseProfile != null && revision == _revision) {
         _profile = firebaseProfile;
         await _service.saveLocally(_profile!);
         debugPrint('✅ Profil récupéré depuis Firebase');
@@ -91,6 +104,7 @@ class ProfileProvider extends ChangeNotifier {
   /// file dans le SDK Firestore. Les autres erreurs (permissions...) sont
   /// propagées pour que l'écran puisse les afficher.
   Future<void> save(UserProfile p, {bool push = true}) async {
+    _revision++;
     _profile = p;
     _profile!.uid = FirebaseAuth.instance.currentUser?.uid ?? p.uid;
 
@@ -117,12 +131,16 @@ class ProfileProvider extends ChangeNotifier {
     }
   }
 
-  /// Forcer une synchronisation manuelle avec Firebase
-  Future<bool> forceSyncWithFirebase() => _syncFromFirebase();
+  /// Rafraîchit le profil depuis le serveur, en arrière-plan.
+  Future<void> syncNow() async {
+    if (_firebaseSync.isUserAuthenticated) await _syncFromFirebase();
+  }
 
   /// Oublie le profil en mémoire et en cache local (déconnexion).
   Future<void> reset() async {
+    _revision++;
     _profile = null;
+    _hiddenByModeration = false;
     await _service.clearLocal();
     notifyListeners();
   }

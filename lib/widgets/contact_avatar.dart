@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../services/contact_photo_store.dart';
 import 'ui/components.dart';
 
 /// Photo du contact si elle existe sur l'appareil, sinon son initiale.
@@ -20,7 +21,7 @@ class ContactAvatar extends StatelessWidget {
     if (path == null || path.isEmpty) return fallback;
     return ClipOval(
       child: Image.file(
-        File(path),
+        File(ContactPhotoStore.locate(path)),
         width: size,
         height: size,
         fit: BoxFit.cover,

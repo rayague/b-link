@@ -37,7 +37,6 @@ Future<void> refreshReminders() async {
   final contacts = await DBHelper().getContacts();
   final locale = await LocaleProvider.savedLanguageCode();
   final notifications = NotificationService();
-  await notifications.init(requestPermissions: false);
   await notifications.rescheduleAllReminders(contacts, locale);
 }
 

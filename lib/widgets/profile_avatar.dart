@@ -35,7 +35,16 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
   void initState() {
     super.initState();
     _resolve();
+    PhotoService().changes.addListener(_onPhotoChanged);
   }
+
+  @override
+  void dispose() {
+    PhotoService().changes.removeListener(_onPhotoChanged);
+    super.dispose();
+  }
+
+  void _onPhotoChanged() => setState(_resolve);
 
   @override
   void didUpdateWidget(ProfileAvatar old) {

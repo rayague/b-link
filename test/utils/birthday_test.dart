@@ -35,21 +35,24 @@ void main() {
     Contact contact(String date, {int? id = 7}) =>
         Contact(id: id, name: 'Alice', date: date, relation: 'friend');
     ReminderSettings only(Set<int> offsets, {int hour = 9, int minute = 0}) =>
-        ReminderSettings(hour: hour, minute: minute, offsets: offsets);
+        ReminderSettings(
+            hour: hour, minute: minute, offsets: offsets, eveningNudge: false);
 
-    test('by default: the day before and the day itself at 9:00', () {
+    test('by default: the day before, the day itself, and that evening', () {
       final plan = NotificationService.planFor(
           contact('1990-10-20'), DateTime(2026, 10, 15, 12));
       expect(plan.map((r) => r.when), [
         DateTime(2026, 10, 19, 9),
         DateTime(2026, 10, 20, 9),
+        DateTime(2026, 10, 20, 19),
       ]);
-      expect(plan.map((r) => r.isBirthdayDay), [false, true]);
+      expect(plan.map((r) => r.isBirthdayDay), [false, true, true]);
+      expect(plan.map((r) => r.evening), [false, false, true]);
     });
 
     test('skips reminders already in the past', () {
       final plan = NotificationService.planFor(
-          contact('1990-10-15'), DateTime(2026, 10, 15, 8));
+          contact('1990-10-15'), DateTime(2026, 10, 15, 8), only({0, 1}));
       expect(plan.length, 1);
       expect(plan.single.when, DateTime(2026, 10, 15, 9));
     });
@@ -83,6 +86,24 @@ void main() {
           isEmpty);
     });
 
+    test('no evening nudge once the wish is sent, nor late reminders', () {
+      final now = DateTime(2026, 10, 15);
+      List<bool> evenings(Contact c, ReminderSettings s) => [
+            for (final r in NotificationService.planFor(c, now, s))
+              if (r.evening) true,
+          ];
+      const s = ReminderSettings();
+      expect(evenings(contact('1990-10-20'), s), [true]);
+      expect(evenings(contact('1990-10-20').copyWith(wishedYear: 2026), s),
+          isEmpty);
+      // Souhaité l'an dernier : la relance de cette année reste prévue.
+      expect(evenings(contact('1990-10-20').copyWith(wishedYear: 2025), s),
+          [true]);
+      // Rappel du jour déjà réglé en fin de journée : pas de doublon.
+      expect(evenings(contact('1990-10-20'), s.copyWith(hour: 18)), isEmpty);
+      expect(evenings(contact('1990-10-20'), s.copyWith(offsets: {1})), isEmpty);
+    });
+
     test('nothing when no reminder is selected', () {
       expect(
           NotificationService.planFor(
@@ -105,8 +126,9 @@ void main() {
       }
       final ids = kReminderOffsets
           .map((o) => NotificationService.notificationId(5, o))
+          .followedBy([NotificationService.eveningId(5)])
           .toSet();
-      expect(ids.length, kReminderOffsets.length);
+      expect(ids.length, kReminderOffsets.length + 1);
       expect(() => NotificationService.notificationId(5, 4), throwsArgumentError);
     });
 
@@ -157,12 +179,14 @@ void main() {
 
     test('settings are remembered', () async {
       SharedPreferences.setMockInitialValues({});
-      await const ReminderSettings(hour: 7, minute: 15, offsets: {0, 14})
+      await const ReminderSettings(
+              hour: 7, minute: 15, offsets: {0, 14}, eveningNudge: false)
           .save();
       final loaded = await ReminderSettings.load();
       expect(loaded.hour, 7);
       expect(loaded.minute, 15);
       expect(loaded.offsets, {0, 14});
+      expect(loaded.eveningNudge, isFalse);
     });
 
     test('old settings are migrated (day before off, week before on)', () async {

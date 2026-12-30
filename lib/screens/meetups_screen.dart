@@ -109,6 +109,12 @@ class _MeetupsScreenState extends State<MeetupsScreen> {
                       child: Center(child: CircularProgressIndicator()),
                     );
                   }
+                  if (snap.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: Space.s),
+                      child: GlassCard(child: LoadError(onRetry: _reload)),
+                    );
+                  }
                   final meetups = snap.data ?? const <Meetup>[];
                   if (meetups.isEmpty) {
                     return Padding(

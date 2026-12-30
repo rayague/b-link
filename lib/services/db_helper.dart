@@ -24,12 +24,17 @@ class DBHelper {
     'fr': 'assets/messages_fr.txt',
   };
 
-  static Database? _db;
+  /// Une seule ouverture, même si plusieurs écrans la demandent à la fois.
+  static Future<Database>? _db;
 
   Future<Database> get database async {
-    if (_db != null) return _db!;
-    _db = await _initDB('contacts.db');
-    return _db!;
+    final opening = _db ??= _initDB('contacts.db');
+    try {
+      return await opening;
+    } catch (_) {
+      _db = null; // échec : le prochain appel réessaie
+      rethrow;
+    }
   }
 
   Future<Database> _initDB(String fileName) async {
@@ -42,7 +47,7 @@ class DBHelper {
   }
 
   /// Version du schéma SQLite (voir [upgradeSchema] pour l'historique).
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 6;
 
   @visibleForTesting
   static Future<void> createSchema(Database db, int version) async {
@@ -54,7 +59,10 @@ class DBHelper {
         date TEXT,
         relation TEXT,
         imageUri TEXT,
-        phone TEXT
+        phone TEXT,
+        notes TEXT,
+        wishedYear INTEGER,
+        updatedAt INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await _createUuidIndex(db);
@@ -113,6 +121,23 @@ class DBHelper {
         await db.execute("ALTER TABLE messages ADD COLUMN lang TEXT DEFAULT 'en'");
       }
     }
+    if (oldVersion < 6) {
+      // Idées cadeaux, souhait déjà envoyé, et date de modification (la
+      // synchro garde la version la plus récente).
+      final cols = {
+        for (final c in await db.rawQuery("PRAGMA table_info('contact')"))
+          c['name'],
+      };
+      for (final (name, type) in const [
+        ('notes', 'TEXT'),
+        ('wishedYear', 'INTEGER'),
+        ('updatedAt', 'INTEGER NOT NULL DEFAULT 0'),
+      ]) {
+        if (!cols.contains(name)) {
+          await db.execute('ALTER TABLE contact ADD COLUMN $name $type');
+        }
+      }
+    }
   }
 
   // ==================== CONTACTS ====================
@@ -164,23 +189,6 @@ class DBHelper {
 
   // ==================== MESSAGES ====================
 
-  /// Message aléatoire pour la relation, dans la langue demandée si
-  /// possible (sinon en anglais). Préfère un message propre à la relation,
-  /// puis un message générique ("default").
-  Future<String?> getRandomMessageByRelation(String relation,
-      {String lang = 'en'}) async {
-    final db = await database;
-    for (final l in {lang, 'en'}) {
-      for (final rel in {relation.toLowerCase(), 'default'}) {
-        final res = await db.rawQuery(
-            'SELECT text FROM messages WHERE relation = ? AND lang = ? ORDER BY RANDOM() LIMIT 1',
-            [rel, l]);
-        if (res.isNotEmpty) return res.first['text'] as String?;
-      }
-    }
-    return null;
-  }
-
   /// Message tiré au hasard pour la relation, en évitant les [exclude]
   /// (déjà montrés) : d'abord ceux propres à la relation, puis les messages
   /// génériques. Dans la langue demandée, sinon en anglais. null si tous
@@ -225,7 +233,13 @@ class DBHelper {
   /// n'a pas encore été importée. Remplace la table entière (les anciennes
   /// versions n'avaient que 6 messages d'exemple, qui bloquaient l'import).
   /// Retourne le nombre de messages insérés.
-  Future<int> importMessagesIfEmpty() async {
+  Future<int> importMessagesIfEmpty() =>
+      _import ??= _importMessages().whenComplete(() => _import = null);
+
+  /// Import en cours, partagé par les appels simultanés.
+  static Future<int>? _import;
+
+  Future<int> _importMessages() async {
     if (await _getMeta('messages_version') == '$messagesVersion') return 0;
 
     final byLang = <String, List<ParsedMessage>>{};

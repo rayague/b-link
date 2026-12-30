@@ -1,9 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:b_link/models/contact.dart';
 import 'package:b_link/providers/contact_provider.dart';
+import 'package:b_link/services/firebase_sync_service.dart';
 
-Contact _c(String name, {int? id, String? uuid, String date = '1990-05-01'}) =>
-    Contact(id: id, uuid: uuid, name: name, date: date, relation: 'friend');
+Contact _c(String name,
+        {int? id, String? uuid, String date = '1990-05-01', int at = 0}) =>
+    Contact(
+        id: id,
+        uuid: uuid,
+        name: name,
+        date: date,
+        relation: 'friend',
+        updatedAt: at);
 
 void main() {
   test('newUuid produces distinct RFC 4122 v4 identifiers', () {
@@ -93,6 +101,62 @@ void main() {
           [], [_c('hj', uuid: 'a'), _c('hj', uuid: 'b'), _c('hj', uuid: 'c')]);
       expect(plan.insertLocally.single.uuid, 'a');
       expect(plan.deleteRemote, ['b', 'c']);
+    });
+
+    test('the most recent edit wins, whichever device made it', () {
+      final fromServer = ContactProvider.planMerge([
+        Contact(
+            id: 4,
+            uuid: 'a',
+            name: 'Lea',
+            date: '1990-05-01',
+            relation: 'friend',
+            imageUri: '/photo.jpg',
+            updatedAt: 100),
+      ], [
+        _c('Léa', uuid: 'a', at: 200),
+      ]);
+      expect(fromServer.updateLocally.single.name, 'Léa');
+      // L'ID (rappels) et la photo restent ceux de cet appareil.
+      expect(fromServer.updateLocally.single.id, 4);
+      expect(fromServer.updateLocally.single.imageUri, '/photo.jpg');
+      expect(fromServer.upload, isEmpty);
+
+      final toServer = ContactProvider.planMerge(
+          [_c('Léa', id: 4, uuid: 'a', at: 300)],
+          [_c('Lea', uuid: 'a', at: 200)]);
+      expect(toServer.upload.single.name, 'Léa');
+      expect(toServer.updateLocally, isEmpty);
+    });
+
+    test('a contact deleted on another device disappears here too', () {
+      final plan = ContactProvider.planMerge(
+          [_c('Ex', id: 1, uuid: 'x', at: 100), _c('Léa', id: 2, uuid: 'l')],
+          [_c('Léa', uuid: 'l')],
+          deletedRemotely: {'x': 200});
+      expect(plan.deleteLocal.single.uuid, 'x');
+      expect(plan.upload, isEmpty); // il n'est pas renvoyé au serveur
+      expect(plan.deleteRemote, isEmpty);
+    });
+
+    test('an edit made after the deletion brings the contact back', () {
+      final plan = ContactProvider.planMerge(
+          [_c('Léa', id: 1, uuid: 'x', at: 300)], [],
+          deletedRemotely: {'x': 200});
+      expect(plan.deleteLocal, isEmpty);
+      expect(plan.upload.single.uuid, 'x');
+    });
+
+    test('server documents: deleted ones are kept apart, paths are dropped',
+        () {
+      final r = RemoteContacts.parse({
+        'a': {'name': 'Léa', 'date': '1990-05-01', 'id': 9, 'imageUri': '/x'},
+        'b': {'deleted': true, 'updatedAt': 42},
+      });
+      expect(r.contacts.single.uuid, 'a');
+      expect(r.contacts.single.id, isNull);
+      expect(r.contacts.single.imageUri, isNull);
+      expect(r.deleted, {'b': 42});
     });
 
     test('same name and date but another relation is not a duplicate', () {

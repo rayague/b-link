@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ^3.8.0
 
 dependencies:
   flutter:
@@ -14,39 +14,39 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   # Database
-  sqflite: any
-  path_provider: any
-  path: any
+  sqflite: ^2.4.4+2
+  path_provider: ^2.1.6
+  path: ^1.9.1
 
   # Image & permissions
-  image_picker: any
+  image_picker: ^1.2.4
 
   # Notifications
-  # Pinned to <20: the 20.0.0 major converted positional params to named and
-  # requires a migration of notification_service.dart (see P2 backlog).
+  # 20.x passe les paramètres en nommés : migration de
+  # notification_service.dart à faire en même temps.
   flutter_local_notifications: ^19.0.0
 
   # Linking / calls
-  url_launcher: any
+  url_launcher: ^6.3.3
 
   # Local storage (messages)
-  shared_preferences: any
+  shared_preferences: ^2.5.6
 
   # State management
-  provider: any
-  workmanager: any
+  provider: ^6.1.5+1
+  workmanager: ^0.10.10
   # Dates / i18n
-  intl: any
+  intl: ^0.20.3
 
   # Timezone support for scheduled notifications
-  timezone: any
+  timezone: ^0.10.1
   # Firebase
-  firebase_core: any
-  firebase_analytics: any
-  cloud_firestore: any
-  firebase_auth: any
-  google_sign_in: any
-  share_plus: any
+  firebase_core: ^4.15.0
+  firebase_analytics: ^12.6.0
+  cloud_firestore: ^6.10.0
+  firebase_auth: ^6.7.0
+  google_sign_in: ^7.2.0
+  share_plus: ^13.3.1
   
   # Connectivity
   connectivity_plus: ^7.3.1
@@ -60,12 +60,13 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: any
+  flutter_lints: ^6.0.0
   integration_test:
     sdk: flutter
   fake_cloud_firestore: 4.3.0
   firebase_auth_mocks: 0.15.2
   flutter_launcher_icons: ^0.14.4
+  firebase_core_platform_interface: ^8.1.1
   sqflite_common_ffi: ^2.4.4
 
 flutter:

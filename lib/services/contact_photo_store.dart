@@ -12,6 +12,23 @@ import 'package:path_provider/path_provider.dart';
 class ContactPhotoStore {
   static const _folder = 'contact_photos';
 
+  static String? _base;
+
+  /// À appeler au démarrage, avant d'afficher des photos.
+  static Future<void> prepare() async {
+    try {
+      _base = (await getApplicationDocumentsDirectory()).path;
+    } catch (_) {}
+  }
+
+  /// Emplacement actuel d'une photo enregistrée. Sur iOS, le dossier de
+  /// l'app change à chaque mise à jour : seul le nom du fichier est stable.
+  static String locate(String path) {
+    final base = _base;
+    if (base == null || !path.contains(_folder)) return path;
+    return p.join(base, _folder, p.basename(path));
+  }
+
   Future<Directory> _dir() async {
     final base = await getApplicationDocumentsDirectory();
     final dir = Directory(p.join(base.path, _folder));
@@ -41,7 +58,7 @@ class ContactPhotoStore {
       return;
     }
     try {
-      await File(path).delete();
+      await File(locate(path)).delete();
     } catch (_) {}
   }
 
