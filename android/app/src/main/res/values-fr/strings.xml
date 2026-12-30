@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Prochains anniversaires</string>
+    <string name="widget_description">Voir le prochain anniversaire sans ouvrir l\'app.</string>
+    <string name="widget_preview_days">jours</string>
+    <string name="widget_preview_detail">21 mars · 28 ans</string>
+</resources>

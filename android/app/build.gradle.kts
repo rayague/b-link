@@ -34,7 +34,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.rayague.b_link"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -80,6 +79,9 @@ flutter {
 
 // Firebase SDKs via BoM
 dependencies {
+    // Calcul des jours du widget (UpcomingBirthdaysTest).
+    testImplementation("junit:junit:4.13.2")
+
     // Core library desugaring dependency (required by flutter_local_notifications v19+)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     

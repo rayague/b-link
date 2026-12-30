@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Upcoming birthdays</string>
+    <string name="widget_description">See whose birthday is next, without opening the app.</string>
+    <string name="widget_preview_days">days</string>
+    <string name="widget_preview_detail">March 21 · turns 28</string>
+</resources>

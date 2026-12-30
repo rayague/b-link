@@ -11,7 +11,8 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <application
         android:label="B-Link"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -37,6 +38,28 @@
         <!-- RGPD : Analytics désactivé tant que l'utilisateur n'a pas accepté
              (activé à la demande par AnalyticsService.setConsent). -->
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <!-- Notifications push affichées par le système (app fermée) : même
+             icône, même couleur et même canal que celles de l'app. -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="twins" />
+        <!-- Widget « Prochains anniversaires ». -->
+        <receiver
+            android:name=".BirthdayWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/birthday_widget_info" />
+        </receiver>
         <!-- flutter_local_notifications : indispensables pour afficher les
              notifications programmées et les reprogrammer après un
              redémarrage ou une mise à jour de l'app. -->
@@ -64,6 +87,14 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>
