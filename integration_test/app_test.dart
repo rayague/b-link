@@ -24,15 +24,15 @@ void main() {
     await db.importMessagesIfEmpty();
     for (final lang in ['fr', 'en']) {
       for (final relation in ['FRIEND', 'WIFE', 'MOTHER', 'UNKNOWN']) {
-        final msg = await db.getRandomMessageByRelation(relation, lang: lang);
+        final msg = await db.pickMessage(relation, lang: lang);
         expect(msg, isNotNull, reason: '$relation/$lang');
-        expect(msg!.trim(), isNotEmpty, reason: '$relation/$lang');
+        expect(msg!.text.trim(), isNotEmpty, reason: '$relation/$lang');
       }
     }
   });
 
   test('notifications initialise without asking for permission', () async {
-    await NotificationService().init(requestPermissions: false);
+    await NotificationService().init();
   });
 
   testWidgets('app starts on a known screen without errors', (tester) async {
