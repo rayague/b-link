@@ -30,20 +30,25 @@ français et en anglais, thèmes clair et sombre.
 
 | | |
 |---|---|
-| **Rappels** | Notification à l'heure choisie, du jour même à un mois avant (veille, 2 ou 3 jours, 1 ou 2 semaines, 1 mois), au choix. |
+| **Surprise** | Un lien qui s'ouvre **sans installer l'app** : un cadeau, des bougies à souffler (au doigt ou au micro), un feu d'artifice et votre message. Le contenu est dans le lien : rien n'est enregistré. |
+| **Rappels** | Notification à l'heure choisie, du jour même à un mois avant, et une relance le soir si rien n'a été envoyé. |
+| **Widget** | Le prochain anniversaire sur l'écran d'accueil Android, juste même sans ouvrir l'app. |
+| **Souhaité / oublié** | Noté après chaque envoi ; les oublis des trois derniers jours restent rattrapables. |
+| **Idées cadeaux** | Notées au fil de l'année sur la fiche de chacun. |
 | **Import du carnet** | Les contacts qui ont un anniversaire sont cochés d'office ; une date se donne en un geste aux autres. |
 | **Messages** | 154 messages écrits à la main par langue, selon la relation (ami, mère, conjoint…), jamais deux fois le même tant qu'il en reste. |
-| **Envoi** | Directement sur **WhatsApp**, en copie, ou en **carte image** à partager. |
+| **Envoi** | Message modifiable, directement sur **WhatsApp**, en copie, ou en **carte image** à partager. |
 | **Carnet du téléphone** | La fiche d'un contact s'enregistre dans les contacts du téléphone en un geste. |
 
 ### Vos jumeaux d'anniversaire
 
 | | |
 |---|---|
-| **Même jour** | Annuaire volontaire des personnes nées le même jour (ou la même semaine, le même mois), dans le monde, votre pays ou votre ville. |
+| **Même jour** | Annuaire volontaire des personnes nées le même jour (ou la même semaine, le même mois), dans le monde, sur un continent, dans n'importe quel pays ou dans votre ville. |
 | **Aujourd'hui dans le monde** | Les membres dont c'est l'anniversaire ; on leur envoie un **vœu** parmi 30 messages, jamais un qu'ils ont déjà reçu. |
 | **Mur de vœux** | Le jour J, tous les vœux reçus de vos jumeaux, avec une notification à chaque nouveau vœu. |
 | **Mon jour** | Ce que votre date a d'unique, les **personnalités nées le même jour** (Wikipédia), une carte à partager. |
+| **Votre signe** | Un portrait détaillé : vos dons, l'amour, l'amitié, le travail, vos affinités. |
 | **Constellation** | Chaque jour de l'année est une étoile, d'autant plus brillante que des membres y sont nés : jours les plus fêtés, homonymes, prénoms les plus portés. |
 | **Rencontres** | Entre jumeaux d'une même ville, avec des conseils de sécurité. |
 
@@ -59,9 +64,17 @@ français et en anglais, thèmes clair et sombre.
 
 ## Captures d'écran
 
-| Accueil (sombre) | Contacts | Profil | Réglages des rappels |
+| Composer une surprise | Souffler les bougies | La fête | Bienvenue |
 |---|---|---|---|
-| <img src="Docs/screenshots/home_dark.png" width="180"> | <img src="Docs/screenshots/list_light.png" width="180"> | <img src="Docs/screenshots/profile_dark.png" width="180"> | <img src="Docs/screenshots/settings_light.png" width="180"> |
+| <img src="Docs/screenshots/surprise_light.png" width="180"> | <img src="Docs/screenshots/celebration_light.png" width="180"> | <img src="Docs/screenshots/party_light.png" width="180"> | <img src="Docs/screenshots/onboarding_light.png" width="180"> |
+
+| Accueil (sombre) | Prochain anniversaire | Contacts | Profil |
+|---|---|---|---|
+| <img src="Docs/screenshots/home_dark.png" width="180"> | <img src="Docs/screenshots/home_next_light.png" width="180"> | <img src="Docs/screenshots/list_light.png" width="180"> | <img src="Docs/screenshots/profile_dark.png" width="180"> |
+
+| Votre signe | Même jour : où chercher | Date de naissance | Réglages |
+|---|---|---|---|
+| <img src="Docs/screenshots/zodiac_dark.png" width="180"> | <img src="Docs/screenshots/same_day_area_light.png" width="180"> | <img src="Docs/screenshots/birth_picker_light.png" width="180"> | <img src="Docs/screenshots/settings_bottom_light.png" width="180"> |
 
 Captures générées par le banc de tests, avec des données d'exemple.
 
@@ -70,9 +83,9 @@ Captures générées par le banc de tests, avec des données d'exemple.
 | Élément | État |
 |---|---|
 | Application Android | ✅ Compile en release, connexion Google configurée (clé de développement) |
-| Règles Firestore et Storage, index | ✅ Déployés |
+| Règles Firestore et Storage, index | ✅ Déployés · ⏳ mise à jour « filtre par continent » à déployer avant la nouvelle version |
 | Cloud Functions (9) | ✅ Déployées, nettoyage automatique des images activé |
-| Site (accueil, confidentialité, suppression de compte) | ⏳ En attente du nom de l'éditeur et d'une adresse de contact |
+| Site (accueil, **surprises**, confidentialité, suppression de compte) | ⏳ Pas encore en ligne : nom de l'éditeur et adresse de contact à fournir. Les liens de l'app en dépendent |
 | Clé de publication Android | ⏳ À créer, puis ses empreintes à ajouter dans Firebase |
 | Google Play | ⏳ Ajouter l'empreinte de la clé de signature Google Play dans Firebase |
 | iOS | ⏳ Mac requis, `GoogleService-Info.plist`, connexion Apple (exigée par l'App Store), clé APNs |
