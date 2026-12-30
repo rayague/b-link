@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../utils/avatar.dart';
 import '../models/contact.dart';
 import '../models/user_profile.dart';
+import 'message_turns.dart';
 
 /// Contacts lus sur le serveur : les fiches, et la date de suppression de
 /// celles qui ont été effacées depuis un autre appareil.
@@ -38,7 +39,7 @@ class RemoteContacts {
 /// Accès Firestore : profil (privé + projection publique), contacts,
 /// statistiques. Le SDK Firestore gère lui-même le cache hors ligne et la
 /// file d'écriture : aucune file de synchronisation maison n'est nécessaire.
-class FirebaseSyncService {
+class FirebaseSyncService implements MessageTurnsRemote {
   // Paresseux : construire le service (et les providers qui l'utilisent)
   // ne touche pas Firebase, ce qui permet de les tester sans émulateur.
   late final FirebaseFirestore _firestore =
@@ -162,6 +163,32 @@ class FirebaseSyncService {
       if (rethrowErrors) rethrow;
       return null;
     }
+  }
+
+  // ==================== MESSAGES DÉJÀ PROPOSÉS ====================
+
+  @override
+  String? get account => _userId;
+
+  @override
+  Future<Map<String, int>> load() async {
+    if (_userId == null) return const {};
+    final doc = await _firestore.collection('users').doc(_userId).get();
+    final turns = doc.data()?['messageTurns'];
+    return {
+      if (turns is Map)
+        for (final e in turns.entries)
+          if (e.value is num) '${e.key}': (e.value as num).toInt(),
+    };
+  }
+
+  @override
+  Future<void> save(Map<String, int> turns) async {
+    if (_userId == null) return;
+    await _firestore
+        .collection('users')
+        .doc(_userId)
+        .set({'messageTurns': turns}, SetOptions(merge: true));
   }
 
   // ==================== CONTACTS ====================

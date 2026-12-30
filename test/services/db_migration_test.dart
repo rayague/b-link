@@ -69,16 +69,14 @@ void main() {
     expect(await tables(db), isNot(contains('profiles')));
     expect(await tables(db), isNot(contains('sync_queue')));
     expect(await columns(db, 'contact'), containsAll(['uuid', 'phone']));
-    expect(await columns(db, 'messages'), contains('lang'));
 
     final contacts = await db.query('contact', orderBy: 'id');
     // L'UUID reprend l'ancien ID : c'était l'ID du document Firestore.
     expect(contacts.map((c) => c['uuid']), ['3', '7']);
     expect(contacts.map((c) => c['name']), ['Alice', 'Maman']);
 
-    // Les anciens messages sont marqués en anglais jusqu'au réimport.
-    final msg = await db.query('messages');
-    expect(msg.single['lang'], 'en');
+    // Les messages sont composés à la volée : plus de banque en base.
+    expect(await tables(db), ['contact']);
     await db.close();
   });
 
@@ -109,11 +107,9 @@ void main() {
 
   test('fresh install creates the current schema', () async {
     final db = await openCurrent(p.join(tmp.path, 'fresh.db'));
-    expect(await tables(db), containsAll(['contact', 'messages', 'meta']));
-    expect(await tables(db), isNot(contains('profiles')));
+    expect(await tables(db), ['contact']);
     expect(await columns(db, 'contact'),
         containsAll(['uuid', 'phone', 'notes', 'wishedYear', 'updatedAt']));
-    expect(await columns(db, 'messages'), contains('lang'));
     expect(await db.getVersion(), DBHelper.schemaVersion);
     await db.close();
   });

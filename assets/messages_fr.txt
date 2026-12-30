@@ -1,208 +1,346 @@
-# Messages d'anniversaire en français.
-# Format : relation|texte. {name} est remplacé par le prénom du contact.
-# Règle d'écriture : ne jamais supposer le genre de la personne qui écrit
-# (pas de « je suis fier / heureuse »), seulement celui de la personne fêtée.
+# Messages d'anniversaire en français, en morceaux que l'app assemble
+# (lib/services/message_composer.dart) : jamais deux fois le même message.
+#
+# Format : morceau|texte. {name} est remplacé par le prénom du proche.
+#   opening : souhaite l'anniversaire (toujours « anniversaire » et {name})
+#   thanks  : un merci, valable pour tout le monde
+#   wish    : un vœu, valable pour tout le monde
+#   closing : le mot de la fin
+#   <relation> : la phrase du cœur, propre au lien
+#
+# Règles d'écriture
+# - Chaque morceau est une ou plusieurs phrases complètes, qui finissent par
+#   une ponctuation puis un ou deux émojis.
+# - Ne jamais supposer le genre de la personne qui écrit. Celui de la
+#   personne fêtée seulement si la relation le dit (mère, frère...).
+# - Le nombre de opening, thanks, wish et closing doit rester un nombre
+#   premier, différent pour chacun : c'est ce qui évite les répétitions.
+# - Un nouvel émoji ? Lancer ensuite : cd web && node tools/emoji.mjs
 
-# --- Messages génériques ---
-default|Joyeux anniversaire {name} ! Aujourd'hui, on fête le jour où le monde est devenu un peu plus lumineux. Que cette nouvelle année t'apporte autant de bonheur que tu en sèmes autour de toi.
-default|Bon anniversaire ! Que chaque jour de cette nouvelle année ait le goût d'un matin d'été : doux, plein de promesses et baigné de lumière.
-default|Joyeux anniversaire {name} ! Je te souhaite des rires qui font mal aux joues, des rêves qui prennent vie et des gens qui t'aiment exactement comme tu es.
-default|Il y a des personnes qui rendent la vie plus belle simplement en existant. Tu en fais partie. Joyeux anniversaire !
-default|Une bougie de plus, et toujours cette étincelle unique dans ton regard. Que ta journée soit aussi merveilleuse que toi. Bon anniversaire !
-default|Que cette année t'offre ce qui ne s'emballe pas : la paix du cœur, des souvenirs inoubliables et des surprises qui font battre le cœur. Joyeux anniversaire {name} !
-default|Aujourd'hui, savoure chaque instant, chaque message, chaque sourire. Tu mérites qu'on te célèbre comme la personne précieuse que tu es. Bon anniversaire !
-default|Joyeux anniversaire ! Que la vie te serre fort dans ses bras cette année, et qu'elle ne te lâche plus jamais la main.
-default|Pour ton anniversaire, je te souhaite tout ce qui fait briller les yeux : de l'amour, de l'audace, de la douceur et des lendemains qui chantent. Bon anniversaire {name} !
-default|Le temps passe, mais certaines lumières ne faiblissent jamais. La tienne en fait partie. Joyeux anniversaire, et que cette année soit la plus belle de toutes !
+# --- opening (29) ---
+opening|Joyeux anniversaire {name} ! Aujourd'hui, même le soleil s'est levé un peu plus tôt pour toi. ☀️
+opening|{name}, c'est ton jour ! Joyeux anniversaire, du plus profond de mon cœur. 💖
+opening|Arrête tout, {name} : aujourd'hui, le monde entier te doit un sourire. Joyeux anniversaire ! 🎉
+opening|Joyeux anniversaire {name} ! Ferme les yeux une seconde : tu entends ? C'est la vie qui t'applaudit. 👏
+opening|Il y a des dates qu'on oublie, et il y a la tienne. Joyeux anniversaire {name} ! 🎂
+opening|{name}, une nouvelle année commence, et elle a de la chance : elle est pour toi. Joyeux anniversaire ! 🎁
+opening|Joyeux anniversaire {name} ! Ce soir, une étoile de plus portera ton prénom. 🌟
+opening|Chut… écoute bien, {name} : c'est tout mon cœur qui te chante joyeux anniversaire. 🎶
+opening|Joyeux anniversaire {name} ! Que tes bougies soient nombreuses et tes soucis minuscules. 🕯️
+opening|Aujourd'hui, l'univers fête l'une de ses plus belles idées : toi. Joyeux anniversaire {name} ! 🪐
+opening|{name}, ce message a couru toute la nuit pour arriver à l'heure : joyeux anniversaire ! 💌
+opening|Joyeux anniversaire {name} ! Prépare tes joues, elles vont sourire toute la journée. 😄
+opening|C'est officiel : aujourd'hui, personne n'est plus important que toi. Joyeux anniversaire {name} ! 👑
+opening|Joyeux anniversaire {name} ! Il paraît que les fleurs s'ouvrent plus grand ce matin, et je sais pourquoi. 🌸
+opening|{name}, le jour de ta naissance, le monde a reçu un cadeau, et il ne l'a jamais rendu. Joyeux anniversaire ! 💝
+opening|Joyeux anniversaire {name} ! Voilà des ballons, des étincelles et tout l'amour que j'ai pu trouver. 🎈
+opening|Un tour de soleil de plus, et tu brilles toujours autant. Joyeux anniversaire {name} ! 🌞
+opening|{name}, si je pouvais t'offrir la lune, elle serait déjà devant ta porte. Joyeux anniversaire ! 🌙
+opening|Joyeux anniversaire {name} ! Aujourd'hui, le gâteau ne compte pas, les câlins comptent double. 🍰
+opening|Que tout le monde se lève : c'est l'anniversaire de {name} ! Joyeux anniversaire à toi ! 🥳
+opening|Joyeux anniversaire {name} ! J'ai cherché les mots parfaits, et j'ai surtout trouvé un grand sourire en pensant à toi. 😊
+opening|Le calendrier a mis ses plus beaux habits ce matin. Joyeux anniversaire {name} ! 🎀
+opening|{name}, cette journée t'attendait depuis un an. Joyeux anniversaire, et profite de chaque minute ! ⏳
+opening|Joyeux anniversaire {name} ! Si la joie avait une adresse, ce serait la tienne aujourd'hui. 🏡
+opening|Souffle fort, {name}, et fais un vœu immense : tu as le droit à tout. Joyeux anniversaire ! 🌬️
+opening|Joyeux anniversaire {name} ! Je t'envoie un feu d'artifice, version cœur. 🎆
+opening|Ce matin, j'ai pensé à toi avant même le café, c'est dire. Joyeux anniversaire {name} ! ☕
+opening|{name}, un arc-en-ciel vient de passer, il te cherchait. Joyeux anniversaire ! 🌈
+opening|Joyeux anniversaire {name} ! Un an de plus à rendre la vie plus belle autour de toi. 🌻
+
+# --- thanks (23) ---
+thanks|Merci d'exister, tout simplement, et de le faire si joliment. 🌷
+thanks|Merci pour ces petits riens de toi qui, mis bout à bout, font une grande lumière. 🏮
+thanks|Tu as ce don rare de rendre les jours ordinaires inoubliables. ✨
+thanks|Près de toi, les jours gris savent encore sourire. ☔
+thanks|Merci pour ton rire : je le reconnaîtrais entre mille, et il me répare à chaque fois. 😂
+thanks|Tu ne le sais peut-être pas, mais une seule de tes phrases a déjà sauvé ma journée. 💬
+thanks|Il y a des gens qui passent, et il y a toi, qui restes dans le cœur. ❤️
+thanks|Merci pour ta patience, ta douceur et cette façon de voir le beau partout. 🦋
+thanks|Avec toi, même le silence est confortable. 🤍
+thanks|Tu donnes sans compter, alors aujourd'hui, c'est à toi de recevoir. 🤲
+thanks|Merci pour toutes les fois où tu étais là sans qu'on te le demande. 🤝
+thanks|On devrait t'inscrire au patrimoine mondial de la tendresse. 🏆
+thanks|Tu es de ces lumières qu'on aperçoit de loin et qui réchauffent de près. 🔥
+thanks|Merci d'avoir semé autant de bons souvenirs : ils fleurissent encore. 🌼
+thanks|Il y a dans tes yeux de quoi rallumer toutes les étoiles éteintes. 🌠
+thanks|Tu rends les gens meilleurs, et tu ne t'en vantes même pas. 😇
+thanks|Merci pour les fous rires, ceux qui font mal au ventre et du bien pour des semaines. 🤣
+thanks|Ta gentillesse voyage bien plus loin que tu ne l'imagines. 🕊️
+thanks|Si on pouvait mettre ta bonne humeur en bouteille, il n'y aurait plus de lundis tristes. 🍾
+thanks|Merci de rester toi, entièrement toi, dans un monde qui change tout le temps. 💎
+thanks|Tu es la preuve qu'on peut avoir un cœur immense et garder les pieds sur terre. 🌍
+thanks|Chaque souvenir avec toi est une photo que je garde au chaud. 📸
+thanks|Merci pour ta force tranquille, celle qui rassure sans faire de bruit. ⛰️
+
+# --- wish (31) ---
+wish|Que cette année t'apporte autant de douceur que tu en donnes. 🍯
+wish|Je te souhaite des matins légers, des soirées pleines de rires et des rêves qui n'attendent plus. 🌅
+wish|Que chaque porte que tu pousses s'ouvre sur quelque chose de beau. 🚪
+wish|Je te souhaite un amour qui rassure, une santé solide et des surprises qui coupent le souffle. 💫
+wish|Que tes larmes ne soient que de joie et tes doutes de passage. 🥹
+wish|Que la chance te suive partout, comme un petit chat têtu. 🐱
+wish|Je te souhaite de danser au moins une fois par semaine, même sans musique. 💃
+wish|Que tes projets poussent comme des fleurs après la pluie. 🌱
+wish|Je te souhaite de voir la mer, ou ce qui te fait le même effet. 🌊
+wish|Que cette année soit celle où tu oses enfin ce que ton cœur te murmure. 🚀
+wish|Que la paix s'installe chez toi et qu'elle oublie de repartir. 🌿
+wish|Je te souhaite douze mois de bonnes nouvelles, et du dessert à chaque fois. 🧁
+wish|Que tes nuits soient douces et tes réveils pleins d'envies. 😴
+wish|Que la vie te rende au centuple tout ce que tu offres. 💐
+wish|Je te souhaite des amis qui restent, des voyages qui changent et des câlins qui durent. 🧳
+wish|Que ton chemin soit bordé de lumière, même les jours de brouillard. 💡
+wish|Que l'année qui vient te traite comme la merveille que tu es. 💜
+wish|Je te souhaite de rire si fort que les voisins viendront demander la recette. 😆
+wish|Que rien n'éteigne ce feu que tu portes en toi. ❤️‍🔥
+wish|Je te souhaite du temps : pour toi, pour rêver, pour ceux que tu aimes. ⏰
+wish|Que tes plus belles pages soient encore à écrire, et que le stylo soit dans ta main. ✍️
+wish|Que chaque saison te laisse un souvenir à raconter dans vingt ans. 🍂
+wish|Je te souhaite des victoires éclatantes, et des petites aussi, celles qu'on fête en pyjama. 🏅
+wish|Que ton cœur reste aussi grand et que personne ne l'abîme. 🫶
+wish|Que le bonheur te trouve même quand tu ne le cherches pas. 🍀
+wish|Je te souhaite un ciel dégagé, et quelqu'un pour le regarder avec toi. 🌌
+wish|Que tes rêves d'enfant et tes rêves d'aujourd'hui se donnent enfin la main. 🪁
+wish|Que l'or de cette journée brille encore dans tes yeux au dernier soir de l'année. 🪙
+wish|Je te souhaite le courage des grands départs et la chaleur des beaux retours. ⛵
+wish|Que cette année te chuchote chaque matin : tu es exactement là où il faut. 🌄
+wish|Que tout ce que tu touches se transforme en quelque chose de doux. 🧸
+
+# --- closing (19) ---
+closing|Je t'embrasse très, très fort. 😘
+closing|Passe une journée magique, tu la mérites mille fois. 🪄
+closing|Garde-moi une part de gâteau, la plus grosse ! 😋
+closing|Je lève mon verre à toi, à la vie, à tout ce qui t'attend. 🥂
+closing|Je pense à toi, aujourd'hui encore plus que d'habitude. 💭
+closing|Et surtout, ne change rien. 💛
+closing|Que la fête commence ! 🎊
+closing|Je t'envoie un câlin si long qu'il durera jusqu'à l'année prochaine. 🤗
+closing|Souris, c'est ton jour, et il est magnifique. 😍
+closing|À toi, à nous, et à tous les prochains ! 🍻
+closing|Tu comptes, bien plus que ce message ne sait le dire. 💞
+closing|Allez, souffle tes bougies : le meilleur arrive. 🎇
+closing|Mille bisous, et un de plus pour la route. 💋
+closing|Prends soin de toi, le monde a besoin de toi. 🌎
+closing|Avec toute ma tendresse, aujourd'hui et tous les autres jours. 💗
+closing|Profite, ris, danse, et recommence. 🕺
+closing|Je suis là, aujourd'hui, demain et tous les jours d'après. 🫂
+closing|Que cette journée te ressemble : unique et lumineuse. 🔆
+closing|Fin du message, mais pas de l'affection. 💕
+
+# --- Tout le monde ---
+default|Il y a des personnes qui rendent la vie plus belle simplement en y passant. Tu en fais partie. 💫
+default|Le temps file, mais certaines lumières ne faiblissent jamais. La tienne en fait partie. 🕯️
+default|Le monde est un peu plus doux depuis que tu y as posé tes valises. 🧳
+default|On te célèbre pour ce que tu fais, mais surtout pour ce que tu es. 💖
+default|Tu mérites qu'on te le dise plus souvent : tu fais du bien. 🌿
+default|Certaines rencontres sont des cadeaux. Toi, tu en es un, avec le ruban. 🎁
 
 # --- Fils ---
-son|Mon fils, le jour où tu es né, mon cœur a appris une nouvelle façon de battre. Depuis, chaque année à tes côtés est un cadeau. Joyeux anniversaire, mon trésor.
-son|Joyeux anniversaire {name} ! Tu as grandi, mais pour moi tu resteras toujours ce petit garçon qui serrait mon doigt de toute la force de sa main. Je t'aime infiniment.
-son|Mon garçon, si tu savais la fierté qui m'envahit quand je te regarde devenir l'homme que tu es. Que cette année t'apporte le courage de tous tes rêves. Joyeux anniversaire !
-son|Il n'existe pas de mots assez grands pour dire combien je t'aime, alors je te le redis simplement : je t'aime, mon fils. Joyeux anniversaire, et que la vie te sourie toujours.
-son|Bon anniversaire mon fils ! Où que la vie t'emmène, souviens-toi qu'il y aura toujours ici un cœur qui t'attend, qui croit en toi et qui t'aime sans condition.
-son|Joyeux anniversaire mon champion ! Continue de rire fort, de rêver grand et d'aimer sans compter. Le monde a besoin de garçons comme toi.
-son|Mon fils, tu es la plus belle page de mon histoire. Que cette nouvelle année soit remplie de victoires, de rencontres lumineuses et de paix. Joyeux anniversaire.
+son|Mon fils, le jour où tu es né, mon cœur a appris une nouvelle façon de battre, et il n'a jamais oublié. 💓
+son|Tu as grandi, mais je sens encore ta petite main serrer mon doigt de toute sa force. 👶
+son|Mon garçon, te regarder devenir l'homme que tu es reste mon plus beau voyage. 🧭
+son|Où que la vie t'emmène, il y aura toujours ici une lumière allumée pour toi. 🏠
+son|Tu es la plus belle page de mon histoire, et j'adore la façon dont tu écris la suite. 📖
+son|Mon champion, tu peux tomber dix fois : mes bras seront là onze fois. 💪
+son|De tous les métiers du monde, être ton parent est celui que je choisirais encore, les yeux fermés. 🥰
 
 # --- Fille ---
-daughter|Ma fille, le jour de ta naissance, le soleil s'est levé deux fois : une fois dans le ciel, et une fois dans mon cœur. Joyeux anniversaire, ma merveille.
-daughter|Joyeux anniversaire {name} ! Tu es ma plus belle fierté, ma plus douce lumière et la preuve que les miracles existent. Je t'aime à l'infini.
-daughter|Ma chérie, regarde-toi : forte, belle, pleine de rêves. Je te souhaite une année à ton image, éclatante et libre. Joyeux anniversaire.
-daughter|Il y a des années, je t'ai tenue dans mes bras pour la première fois. Depuis, mon cœur ne cesse de s'émerveiller. Joyeux anniversaire ma fille.
-daughter|Bon anniversaire ma fille ! Que la vie t'offre des amitiés sincères, un amour qui te respecte et des matins qui te donnent envie de danser.
-daughter|Ma princesse, tu as grandi trop vite, mais chaque étape de ta vie a été un bonheur à contempler. Que cette année soit la plus belle jusqu'ici. Joyeux anniversaire.
-daughter|Ma fille, n'oublie jamais à quel point tu es précieuse. Où que tu ailles, mon amour te suivra comme une étoile. Joyeux anniversaire.
-
-# --- Maman ---
-mother|Maman, tu m'as donné la vie, puis tu m'as appris à l'aimer. Aujourd'hui, c'est à mon tour de te dire merci, du fond du cœur. Joyeux anniversaire, ma maman chérie.
-mother|Joyeux anniversaire maman ! Tes bras ont été mon premier refuge, ta voix ma première chanson. Je t'aime plus que tous les mots du monde.
-mother|Maman, tu es la plus belle preuve que les anges existent, même sans ailes. Que cette année te rende un peu de tout l'amour que tu donnes. Bon anniversaire.
-mother|Il y a mille façons de dire « je t'aime ». Toi, tu me les as toutes apprises. Joyeux anniversaire maman.
-mother|Joyeux anniversaire à la femme la plus forte et la plus tendre que je connaisse. Maman, tu es ma boussole, mon refuge et mon plus beau modèle.
-mother|Maman, aujourd'hui c'est à toi de te reposer, de te laisser chouchouter et de recevoir tout l'amour du monde. Bon anniversaire, mon cœur t'appartient.
-mother|Le temps peut bien passer, ma main cherchera toujours la tienne. Merci d'être ma maman. Joyeux anniversaire, je t'aime infiniment.
-
-# --- Papa ---
-father|Papa, tu as été mon premier héros, et tu l'es toujours. Merci pour ta force tranquille et ton amour sans bruit. Joyeux anniversaire.
-father|Joyeux anniversaire papa ! Sur tes épaules, j'ai vu le monde d'en haut. Grâce à toi, j'ai appris à ne jamais avoir peur d'y avancer.
-father|Papa, certaines personnes parlent d'amour ; toi, tu l'as toujours montré. Que cette année te rende tout ce que tu as donné. Bon anniversaire.
-father|Bon anniversaire papa ! Merci pour chaque conseil, chaque silence rassurant et chaque fois où tu as cru en moi avant que j'y croie moi-même.
-father|Joyeux anniversaire au plus grand des papas. Tu es mon repère, ma fierté et mon exemple. Je t'aime, même si je ne te le dis pas assez souvent.
-father|Papa, que cette nouvelle année t'apporte la santé, la sérénité et des bonheurs simples, comme ceux que tu as su m'offrir. Joyeux anniversaire.
-father|À l'homme qui m'a appris à marcher, à tomber et à me relever : joyeux anniversaire papa. Je t'aime de tout mon cœur.
-
-# --- Frère ---
-brother|Joyeux anniversaire mon frère ! On a grandi côte à côte, entre disputes et fous rires, et aujourd'hui je sais une chose : je ne t'échangerais pour rien au monde.
-brother|Frérot, tu es mon allié de toujours, mon complice et parfois mon garde du corps. Que cette année soit aussi grande que ton cœur. Bon anniversaire !
-brother|Joyeux anniversaire {name} ! Avoir un frère comme toi, c'est recevoir un ami pour la vie, offert dès la naissance.
-brother|Mon frère, quoi qu'il arrive, tu pourras toujours compter sur moi, comme j'ai toujours pu compter sur toi. Joyeux anniversaire.
-brother|Bon anniversaire frérot ! Je te souhaite des aventures, des réussites, de l'amour et plein de souvenirs à me raconter.
-brother|Les années passent, mais nos souvenirs d'enfance restent intacts dans mon cœur. Joyeux anniversaire mon frère, tu comptes énormément pour moi.
+daughter|Ma fille, le jour de ta naissance, le soleil s'est levé deux fois : dans le ciel, et dans mon cœur. 🌅
+daughter|Tu es ma plus douce lumière, et la preuve que les miracles ont parfois des fossettes. 🥰
+daughter|Ma chérie, je t'ai appris à marcher, et c'est toi qui m'apprends à voler. 🦋
+daughter|Quand tu entres dans une pièce, j'ai l'impression que quelqu'un a rallumé le monde. 💡
+daughter|Tu peux avoir cent ans, tu seras toujours ma petite fille. 🎀
+daughter|Forte, libre, tendre : je n'aurais pas osé te rêver aussi belle. 👑
+daughter|S'il ne fallait garder qu'un seul mot de toute ma vie, ce serait ton prénom. 💗
 
 # --- Sœur ---
-sister|Joyeux anniversaire ma sœur ! Tu es ma confidente, ma complice et mon plus beau souvenir d'enfance. La vie est tellement plus douce avec toi.
-sister|Sœurette, on a partagé les secrets, les rires et les chamailleries. Aujourd'hui, je partage avec toi tout mon amour. Bon anniversaire.
-sister|Joyeux anniversaire {name} ! Une sœur, c'est un morceau d'enfance qu'on garde pour toujours. Merci d'être la mienne.
-sister|Ma sœur, tu illumines chaque pièce où tu entres. Que cette année te rende un peu de la lumière que tu donnes. Bon anniversaire.
-sister|Bon anniversaire ma sœur adorée ! Je te souhaite un cœur léger, des rêves réalisés et un amour qui te traite comme la reine que tu es.
-sister|Quoi qu'il arrive, tu auras toujours ici une épaule, une oreille et un cœur pour toi. Joyeux anniversaire ma sœur, je t'aime.
+sister|Ma sœur, on a partagé les secrets, les bêtises et les fous rires sous la couverture. Je signe pour cent ans de plus. 🤫
+sister|Personne ne connaît mieux mes silences que toi. 🤍
+sister|Tu es ma première amie, et la seule qui sache où sont cachées toutes mes photos ratées. 📸
+sister|On a grandi dans la même maison, et mon cœur y a gardé ta chambre. 🏡
+sister|Une sœur, c'est un morceau d'enfance qu'on ne perd jamais. Merci d'être le mien. 🧸
+sister|On peut se chamailler pour un pull, mais pour toi je traverserais la terre entière. 🌍
 
-# --- Mari ---
-husband|Mon amour, de toutes les années que la vie m'a offertes, celles à tes côtés sont les plus belles. Joyeux anniversaire à l'homme qui fait battre mon cœur.
-husband|Joyeux anniversaire {name}. Si je devais tout recommencer, je te choisirais encore, et encore, et encore.
-husband|Mon mari, mon complice, mon refuge : merci de rendre ma vie si douce. Que cette année soit aussi belle que l'amour que tu me donnes. Bon anniversaire.
-husband|Chaque matin près de toi est une promesse tenue. Joyeux anniversaire mon amour, je t'aime plus qu'hier et bien moins que demain.
-husband|Bon anniversaire mon amour ! Que cette journée te ressemble : généreuse, rassurante et pleine de tendresse. Ma vie a un sens plus joli depuis que tu en fais partie.
-husband|Tu es ma maison, quel que soit l'endroit où nous sommes. Joyeux anniversaire à l'homme de ma vie.
-husband|Joyeux anniversaire mon cœur. Je te souhaite une année de rires, de projets fous et de soirées blottis l'un contre l'autre.
+# --- Frère ---
+brother|Mon frère, on s'est disputé la télécommande pendant des années, mais jamais la place que tu as dans mon cœur. 📺
+brother|Tu es mon premier complice, mon premier rival et mon plus vieux trésor. 🏆
+brother|Quand tout tremble, je sais qu'il me reste un rocher, et il a ta voix. ⛰️
+brother|On a les mêmes souvenirs et pas du tout la même version. C'est ce que je préfère. 😂
+brother|Si je devais choisir un coéquipier pour la vie, je te reprendrais, toi. ⚽
+brother|Les années passent, et tu restes ce héros un peu fou de mon enfance. 🦸
 
-# --- Épouse ---
-wife|Mon amour, tu es le plus beau chapitre de ma vie, celui que je relis chaque jour avec le même émerveillement. Joyeux anniversaire à la femme que j'aime.
-wife|Joyeux anniversaire {name}. Ton sourire est ma lumière préférée, ta voix ma musique préférée, et toi, mon plus bel endroit au monde.
-wife|Ma femme, ma complice, mon âme sœur : merci d'illuminer mes jours et d'apaiser mes nuits. Que cette année soit aussi magnifique que toi. Bon anniversaire.
-wife|Si l'amour avait un visage, il aurait le tien. Joyeux anniversaire mon amour, je t'aime plus que les mots ne savent le dire.
-wife|Bon anniversaire ma chérie ! Chaque année à tes côtés me rappelle la chance immense que j'ai. Tu es mon plus beau oui.
-wife|Tu rends les jours ordinaires extraordinaires. Joyeux anniversaire à la femme de ma vie, aujourd'hui et pour toujours.
-wife|Mon amour, que cette journée soit douce comme ta tendresse et lumineuse comme ton regard. Je t'aime, aujourd'hui plus que jamais.
+# --- Ami, amie ---
+friend|L'amitié, c'est un pays sans frontières, et tu en es la plus belle ville. 🗺️
+friend|On ne choisit pas sa famille, mais toi, mon cœur te choisit tous les jours. 💛
+friend|Avec toi, un café peut durer quatre heures et rester trop court. ☕
+friend|Tu connais mes défauts, tu en ris, et tu reviens quand même. C'est ça, la magie. 🪄
+friend|Il y a des amitiés qui font du bruit, et la nôtre, qui fait du bien. 🌿
+friend|Si un jour j'ai besoin d'un avocat, d'un complice ou d'une pizza, je sais qui appeler. 🍕
+friend|Nos souvenirs mériteraient une série entière, avec une saison réservée aux fous rires. 🍿
+friend|La distance peut faire ce qu'elle veut : tu restes à deux battements de cœur d'ici. 💓
+friend|Tu es la chanson que je remets quand la journée va mal. 🎧
+
+# --- Meilleur ami, meilleure amie ---
+bestfriend|Toi et moi, c'est une histoire que même nos petits-enfants trouveront exagérée. 🤣
+bestfriend|Tu as les clés de mes secrets, et je ne changerai jamais la serrure. 🗝️
+bestfriend|Si la vie est un film, tu es la meilleure scène, celle qu'on rembobine. 🎬
+bestfriend|Tu lis dans mes pensées, et le plus fou, c'est que tu restes. 😅
+bestfriend|On dit que l'âme sœur est un amour. La mienne est une amitié, et elle porte ton prénom. 💞
+bestfriend|Avec toi, j'ai ri aux larmes et pleuré jusqu'au rire. Il n'y a que toi pour faire ça. 🥹
+bestfriend|Si on additionne nos bêtises, on obtient un très beau trésor. 💎
+bestfriend|Tu pourrais m'appeler à trois heures du matin : je râlerais, puis je viendrais. 🌙
+bestfriend|De toutes mes bonnes décisions, te garder près de moi reste la meilleure. 🥇
+
+# --- Voisin, voisine ---
+neighbor|Il y a des murs qui séparent, et des voisins comme toi qui rapprochent. 🏡
+neighbor|Savoir que tu habites juste à côté rend la rue plus chaleureuse. 🏘️
+neighbor|Merci pour les bonjours, les coups de main et les plantes sauvées pendant les vacances. 🪴
+neighbor|Avec toi, le quartier a une âme, et elle sourit. 😊
+neighbor|Si la musique est trop forte ce soir, promis, personne ne dira rien. 🎶
+neighbor|On m'avait promis un logement, j'ai aussi gagné une belle rencontre. 🗝️
 
 # --- Petit ami ---
-boyfriend|Joyeux anniversaire mon cœur. Depuis que tu es entré dans ma vie, même les jours gris ont un parfum de soleil.
-boyfriend|Mon amour, tu es la plus belle surprise que la vie m'ait faite. Que ton anniversaire soit aussi merveilleux que tout ce que tu m'apportes.
-boyfriend|Joyeux anniversaire {name} ! J'aime ton rire, ta façon de me regarder et la personne que je deviens à tes côtés.
-boyfriend|Bon anniversaire mon chéri ! J'ai hâte d'écrire avec toi encore mille pages de notre histoire.
-boyfriend|Tu es mon endroit préféré au monde. Joyeux anniversaire mon amour : je te souhaite tout le bonheur que tu mérites, et même un peu plus.
-boyfriend|Si je le pouvais, je t'offrirais les étoiles. En attendant, je t'offre mon cœur, tout entier. Joyeux anniversaire mon amour.
-boyfriend|Joyeux anniversaire à celui qui fait battre mon cœur un peu plus vite chaque jour. Je t'aime.
+boyfriend|Mon amour, depuis toi, même les heures ordinaires ont un goût de premier rendez-vous. 🌹
+boyfriend|Je t'ai croisé, et mon cœur a dit : ah, te voilà enfin. 💘
+boyfriend|Tes bras sont l'endroit du monde où je respire le mieux. 🫂
+boyfriend|Si je devais revivre une seule minute à l'infini, tu y serais, avec ce sourire-là. 😍
+boyfriend|Je suis à toi comme la mer est à la lune : à chaque marée, sans jamais me lasser. 🌊
+boyfriend|Tu as pris ma main, et le reste du monde s'est mis à parler moins fort. 🤝
+boyfriend|Je t'aime dans tous les temps : hier, ce soir, et tous les demains qui voudront de nous. 💞
+boyfriend|Tu es mon plus joli hasard, et je remercie le destin chaque matin. 🍀
 
 # --- Petite amie ---
-girlfriend|Joyeux anniversaire ma chérie. Depuis que tu es là, ma vie a pris des couleurs que je ne connaissais pas.
-girlfriend|Mon amour, ton sourire est la plus belle chose que mes yeux aient vue. Que ton anniversaire soit aussi lumineux que toi.
-girlfriend|Joyeux anniversaire {name} ! Tu es ma plus belle rencontre, mon plus doux hasard et ma plus évidente certitude.
-girlfriend|Bon anniversaire ma belle ! Si le bonheur avait un prénom, ce serait le tien.
-girlfriend|Chaque jour avec toi ressemble à un premier rendez-vous : mon cœur bat toujours aussi fort. Joyeux anniversaire mon amour.
-girlfriend|Je te souhaite une année aussi belle que toi, c'est-à-dire absolument merveilleuse. Joyeux anniversaire ma chérie, je t'aime.
-girlfriend|Tu es mon rêve devenu réalité. Joyeux anniversaire à celle qui illumine ma vie.
+girlfriend|Mon amour, tu es entrée dans ma vie comme la lumière entre dans une chambre au matin. 🌅
+girlfriend|Quand tu ris, j'oublie ce que je disais, et je ne m'en plains jamais. 😍
+girlfriend|Je t'ai aimée avant même de trouver les mots, et je les cherche encore. 💌
+girlfriend|Dans la foule de toutes les rues du monde, mon cœur te retrouverait. 💘
+girlfriend|Tu es mon premier message du matin et ma dernière pensée du soir. 🌙
+girlfriend|Le bonheur avait mille visages, puis tu es arrivée, et il n'en a plus eu qu'un. 🌹
+girlfriend|Ta main dans la mienne, et voilà : je suis chez moi. 🏡
+girlfriend|Même les étoiles prennent des notes quand tu souris. 🌟
 
-# --- Ami(e) ---
-friend|Joyeux anniversaire {name} ! Une année de plus, et ton sens de l'humour n'a pas pris une ride. Le reste, on n'en parle pas 😄
-friend|Bon anniversaire ! J'ai voulu compter tes bougies, mais j'ai dû appeler les pompiers en renfort 🔥🎂
-friend|Joyeux anniversaire ! Je voulais t'offrir quelque chose d'unique et d'irremplaçable... puis j'ai réalisé que tu m'avais déjà. Quelle chance tu as 😏
-friend|Bon anniversaire {name} ! Ne t'inquiète pas pour ton âge : tant que tu ris encore à mes blagues nulles, tu restes jeune dans ma tête.
-friend|Joyeux anniversaire ! Ce soir, on fête ça comme des ados. Demain, on s'en remettra comme des adultes : lentement 😅
-friend|Bon anniversaire ! Merci d'être la personne qui connaît toutes mes bêtises... et qui reste quand même. Ça, c'est de l'amitié 🤝
-friend|Joyeux anniversaire ! Tu ne vieillis pas, tu passes en édition collector : rare, précieuse, et de plus en plus chère à mon cœur 💛
-friend|Bon anniversaire {name} ! Je te souhaite autant de bonheur que j'ai de photos gênantes de toi en réserve. Autant dire : énormément 📸
+# --- Mari ---
+husband|Mon mari, je t'ai dit oui un jour, et je te le redis chaque matin, en silence. 💍
+husband|À tes côtés, j'ai appris que l'amour, c'est aussi un café tout prêt et une main dans le dos. ☕
+husband|Nous deux, c'est ma plus belle maison, et tu en es les murs et la lumière. 🏠
+husband|Je te choisirais encore, dans toutes les vies, sur tous les quais de toutes les gares. 🚂
+husband|Les années n'ont rien usé : quand tu rentres, mon cœur se lève encore. 💓
+husband|Merci d'être mon calme et mon aventure, dans le même homme. ⛵
+husband|Tu es mon amour de tous les jours, et c'est bien plus rare qu'un amour de cinéma. 🎬
+husband|Vieillir avec toi est la meilleure idée que nous ayons jamais eue. 🌳
 
-# --- Meilleur(e) ami(e) ---
-bestfriend|Joyeux anniversaire à mon binôme officiel ! Partenaire de fous rires, de mauvaises idées et de très bonnes histoires à ne jamais raconter à nos parents 🤫
-bestfriend|Bon anniversaire {name} ! Si un jour on finit en maison de retraite, je réserve déjà la chambre à côté. Et le fauteuil près de la fenêtre, c'est le mien 😄
-bestfriend|Joyeux anniversaire ! Tu connais tous mes secrets, alors je n'ai pas vraiment le choix : il faut que je t'aime pour toujours 😇
-bestfriend|Bon anniversaire ! On a vieilli ensemble, on a mûri ensemble... enfin, surtout vieilli 😂 Je t'adore.
-bestfriend|Joyeux anniversaire à la personne qui comprend mes messages sans ponctuation, mes regards en pleine réunion et mes silences gênants. Un génie incompris 🧠
-bestfriend|Bon anniversaire {name} ! Merci d'être mon témoin de vie, mon complice de crimes (légaux) et ma personne préférée pour dire des bêtises.
-bestfriend|Joyeux anniversaire ! Je t'offrirais bien la lune, mais tu serais capable d'aller la décrocher sans moi... alors je t'offre ma présence. C'est presque pareil, non ? 🌙
-bestfriend|Tu es la famille que mon cœur a choisie, et la seule personne qui a le droit de me dire que j'ai tort. Une fois par an. Aujourd'hui. Profites-en. Joyeux anniversaire ! 😄
+# --- Femme ---
+wife|Ma femme, ma chance, mon refuge : je t'aime plus qu'hier, et demain a déjà pris de l'avance. 💍
+wife|Je t'ai épousée pour la vie, et je trouve déjà que c'est trop court. ⏳
+wife|Tu fais d'une maison un foyer, et d'un mardi un jour de fête. 🏡
+wife|Quand je te regarde sans que tu le saches, je me dis que la vie a bien gâté mon cœur. 🥰
+wife|Tu es la seule personne avec qui le mot toujours me semble trop petit. ♾️
+wife|Après toutes ces années, tu me fais encore perdre le fil de mes phrases. 😍
+wife|Ton rire est la musique de notre maison, et je ne veux jamais baisser le son. 🎶
+wife|On a construit un monde à deux, et c'est toi qui en as fait un jardin. 🌷
 
-# --- Cousin(e) ---
-cousin|Joyeux anniversaire {name} ! Des souvenirs d'enfance aux fous rires des fêtes de famille, tu as toujours été une belle lumière dans ma vie.
-cousin|Bon anniversaire ! Je te souhaite une année pleine de bonheur, de réussite et de moments qui font du bien au cœur.
-cousin|Joyeux anniversaire ! La famille, ce sont aussi ces liens précieux qui traversent le temps, comme le nôtre.
-cousin|Bon anniversaire {name} ! Que la vie t'offre de belles surprises, et que notre prochaine réunion de famille soit en ton honneur.
-cousin|Joyeux anniversaire ! Merci pour toutes ces années de complicité. Je te souhaite le meilleur, aujourd'hui et toujours.
+# --- Père ---
+father|Papa, tu m'as appris à tenir debout, et tu as lâché le vélo sans jamais lâcher ma vie. 🚲
+father|Tes conseils arrivent toujours cinq minutes avant que je comprenne que tu avais raison. 😄
+father|Papa, dans chacune de mes victoires, il y a un peu de tes mains. 🙌
+father|Tu ne dis pas toujours je t'aime, tu demandes si j'ai bien mangé. Et j'ai compris. 💙
+father|Enfant, je te trouvais immense. Aujourd'hui, je sais que j'étais encore loin du compte. 🌳
+father|Papa, ta voix au téléphone, et tout redevient simple. 📞
+father|Tu es le premier héros que j'ai connu, et le seul qui répare aussi les étagères. 🛠️
 
-# --- Oncle ---
-uncle|Joyeux anniversaire tonton ! Merci pour ta bonne humeur, tes histoires et ta façon unique de rendre chaque réunion de famille plus joyeuse.
-uncle|Bon anniversaire {name} ! Que cette année t'apporte la santé, la sérénité et beaucoup de beaux moments en famille.
-uncle|Tonton, tu as toujours été là avec un conseil, un sourire ou une blague au bon moment. Joyeux anniversaire, avec toute mon affection.
-uncle|Joyeux anniversaire à mon oncle préféré ! Que ta journée soit aussi chaleureuse que ton cœur.
-uncle|Bon anniversaire tonton ! Merci d'être cette présence rassurante et bienveillante. Je t'embrasse fort.
+# --- Mère ---
+mother|Maman, avant de connaître le monde, je connaissais déjà ton cœur : je l'écoutais de l'intérieur. 💗
+mother|Tu as veillé sur mes nuits, mes chagrins et mes rêves, sans jamais demander l'addition. 🌙
+mother|Maman, il y a dans ta cuisine un parfum que le bonheur a copié. 🍲
+mother|Tout ce que j'ai de meilleur, je l'ai appris en te regardant. 🌷
+mother|Quand le monde est trop grand, je retombe en enfance, et tu es toujours là. 🫂
+mother|Maman, tes mains ont tout porté. Aujourd'hui, laisse-nous te porter un peu. 💐
+mother|On dit qu'on n'a qu'une maman. C'est vrai, et la vie m'a donné la plus belle. 👑
 
 # --- Tante ---
-auntie|Joyeux anniversaire tata ! Ta tendresse a toujours été un refuge et ton rire une fête. Je t'aime fort.
-auntie|Bon anniversaire {name} ! Que cette année te rende toute la douceur que tu offres si généreusement autour de toi.
-auntie|Tata, tu es un peu ma deuxième maman, mon amie et ma confidente. Joyeux anniversaire, avec tout mon amour.
-auntie|Joyeux anniversaire à ma tante préférée ! Je te souhaite une journée magique et une année pleine de bonheur.
-auntie|Bon anniversaire tata ! Merci pour chaque câlin, chaque conseil et chaque moment partagé. Tu comptes énormément pour moi.
+auntie|Ma tante chérie, tu as toujours eu un bonbon dans le sac et un secret au coin des lèvres. 🍬
+auntie|Tu es la douceur d'une maman et la complicité d'une amie, dans un seul grand éclat de rire. 💜
+auntie|Chez toi, on arrivait pour une heure et on repartait à la nuit, le cœur plein. 🌙
+auntie|Avec toi, la famille a du piquant, du soleil et beaucoup trop à manger. 🍛
+auntie|Merci d'avoir gardé nos bêtises pour toi : ta discrétion vaut de l'or. 🤫
+auntie|Tata, tu fais partie de mes plus beaux dimanches. 🌻
 
-# --- Neveu ---
-nephew|Joyeux anniversaire mon neveu ! Te voir grandir est un vrai bonheur, et j'ai hâte de découvrir tout ce que la vie te réserve.
-nephew|Bon anniversaire {name} ! Garde ta curiosité, ton énergie et ton grand cœur : ce sont tes plus beaux trésors.
-nephew|Joyeux anniversaire ! Que cette nouvelle année soit remplie d'aventures, de réussites et d'éclats de rire.
-nephew|Mon neveu, tu rends notre famille plus joyeuse. Profite de ta journée, tu le mérites tellement. Bon anniversaire !
-nephew|Bon anniversaire ! Où que tes rêves t'emmènent, sache que tu as ici une famille qui croit en toi.
+# --- Oncle ---
+uncle|Mon oncle, tes histoires sont peut-être un peu exagérées, mais je les veux toutes. 😂
+uncle|Tu es de ceux qui arrivent, et la fête commence. 🎉
+uncle|Merci pour les conseils sérieux, et surtout pour ceux qui ne l'étaient pas. 😎
+uncle|Tonton, les repas de famille sans toi, c'est un gâteau sans bougies. 🎂
+uncle|Tu m'as montré qu'on pouvait devenir grand sans perdre son âme d'enfant. 🪁
+uncle|Sous tes blagues, il y a un cœur immense, et on le voit tous. 💙
+
+# --- Cousin, cousine ---
+cousin|Entre cousins, on partage un arbre, des étés et des souvenirs que personne ne croirait. 🌳
+cousin|Nos bêtises d'enfance mériteraient un musée, avec entrée interdite aux parents. 🤫
+cousin|On n'a pas grandi sous le même toit, mais sous la même étoile. ⭐
+cousin|Tu es le meilleur de la famille avec le meilleur de l'amitié. 💛
+cousin|Il suffit qu'on se retrouve pour avoir de nouveau dix ans. 🎈
+cousin|Aux réunions de famille, je cherche d'abord où tu as posé ta chaise. 🪑
 
 # --- Nièce ---
-niece|Joyeux anniversaire ma nièce ! Ton sourire illumine chaque réunion de famille, ne le perds jamais.
-niece|Bon anniversaire {name} ! Je te souhaite une année aussi pétillante et lumineuse que toi.
-niece|Ma nièce adorée, te voir grandir est un émerveillement de chaque instant. Joyeux anniversaire, avec tout mon amour.
-niece|Joyeux anniversaire ! Que tous tes rêves, même les plus fous, trouvent le chemin de la réalité.
-niece|Bon anniversaire ma nièce ! Reste curieuse, courageuse et rayonnante : le monde t'attend.
+niece|Ma nièce adorée, tu as rendu cette famille plus douce le jour où tu es arrivée. 🌸
+niece|Te voir grandir, c'est regarder une étoile apprendre à briller. 🌟
+niece|Tu peux tout me demander : un conseil, un câlin, ou une glace avant le dîner. 🍦
+niece|Ton rire a le pouvoir d'arrêter les disputes et de lancer les fêtes. 🥳
+niece|Rêve en grand, ma belle : je tiens l'échelle. 🪜
+niece|Garde cette étincelle, elle éclaire bien plus de monde que tu ne crois. ✨
 
-# --- Grand-mère ---
-grand-mother|Mamie, ta maison sent le bonheur et tes bras ont le pouvoir de tout réparer. Joyeux anniversaire, je t'aime de tout mon cœur.
-grand-mother|Joyeux anniversaire grand-mère ! Merci pour tes histoires, ta patience infinie et cet amour qui ne compte jamais.
-grand-mother|Mamie, tu es la racine de notre famille et la douceur de nos souvenirs. Que cette année t'apporte santé et sérénité. Bon anniversaire.
-grand-mother|Bon anniversaire mamie ! Chaque ride de ton visage raconte une histoire d'amour, et j'ai la chance d'en faire partie.
-grand-mother|Joyeux anniversaire à la plus merveilleuse des mamies ! Je t'envoie mille baisers et toute ma tendresse.
-grand-mother|Mamie, aucun cadeau ne pourra jamais égaler tout ce que tu m'as donné. Merci d'être toi. Joyeux anniversaire.
-
-# --- Grand-père ---
-grand-father|Papi, tes mains ont construit notre famille et ton cœur la tient unie. Joyeux anniversaire, avec toute mon admiration.
-grand-father|Joyeux anniversaire grand-père ! Merci pour ta sagesse, tes histoires d'autrefois et ton regard plein de bienveillance.
-grand-father|Bon anniversaire papi ! Que cette année t'apporte la santé, la paix et beaucoup de moments précieux en famille.
-grand-father|Papi, tu m'as appris que la vraie richesse se mesure en souvenirs et en amour. Joyeux anniversaire, je t'aime.
-grand-father|Joyeux anniversaire au meilleur des papis ! Ta présence est un cadeau que je chéris chaque jour.
-grand-father|Papi, chaque moment passé avec toi est un trésor que je garde précieusement. Bon anniversaire, et mille fois merci.
+# --- Neveu ---
+nephew|Mon neveu, tu as débarqué dans la famille comme un feu d'artifice, et la fête dure encore. 🎆
+nephew|Te voir grandir met mon cœur en fête, même quand tu me bats à tous les jeux. 🎮
+nephew|Tu as la curiosité des explorateurs et le sourire des enfants chanceux. 🧭
+nephew|Le jour où tu auras besoin d'un allié, regarde derrière toi : j'y suis déjà. 🤝
+nephew|Continue de poser mille questions, c'est comme ça qu'on change le monde. 🌍
+nephew|Tu cours vite, mais prends le temps : l'avenir t'attend, et il sourit. 🚀
 
 # --- Petit-fils ---
-grand-son|Joyeux anniversaire mon petit-fils ! Tu es la joie de mes journées et la fierté de toute la famille.
-grand-son|Bon anniversaire {name} ! Te voir grandir est l'un des plus beaux bonheurs de ma vie. Je t'embrasse très fort.
-grand-son|Mon petit-fils chéri, que cette année t'apporte des rires, des découvertes et des rêves plein la tête. Joyeux anniversaire.
-grand-son|Joyeux anniversaire ! Tu as illuminé nos vies dès ton premier jour, et tu continues chaque jour un peu plus.
-grand-son|Bon anniversaire mon grand ! N'oublie jamais combien tu es aimé, aujourd'hui et pour toujours.
+grand-son|Mon petit-fils, tu es la preuve que le cœur ne vieillit pas : il s'agrandit. 💓
+grand-son|Quand tu passes la porte, mes années s'assoient et mon cœur se met à courir. 🏃
+grand-son|Tu es la suite de l'histoire, et le plus beau chapitre commence. 📖
+grand-son|Il y aura toujours chez nous un goûter, une couverture et une oreille pour toi. 🍪
+grand-son|Tu as mes yeux quand tu ris, et c'est mon plus bel héritage. 🥹
+grand-son|Va loin, mon grand, et reviens nous raconter. ⛵
 
 # --- Petite-fille ---
-grand-daughter|Joyeux anniversaire ma petite-fille ! Tu es un rayon de soleil qui réchauffe toute la famille.
-grand-daughter|Bon anniversaire {name} ! Ton rire est ma musique préférée. Je t'embrasse de tout mon cœur.
-grand-daughter|Ma petite-fille adorée, que cette année soit pleine de magie, de rêves et de belles réussites. Joyeux anniversaire.
-grand-daughter|Joyeux anniversaire ! Te voir devenir la personne merveilleuse que tu es est un bonheur immense.
-grand-daughter|Bon anniversaire ma chérie ! N'oublie jamais combien tu es aimée, aujourd'hui et pour toujours.
+grand-daughter|Ma petite-fille, tu as mis du printemps dans toutes mes saisons. 🌸
+grand-daughter|Tes bras autour de mon cou valent tous les bijoux de la terre. 💎
+grand-daughter|Je croyais avoir tout aimé, et puis tu es arrivée. 💗
+grand-daughter|Quand tu me racontes ta journée, le temps enlève ses chaussures et s'assoit avec nous. 🕰️
+grand-daughter|Tu es le sourire que la vie m'a offert en plus. 🎁
+grand-daughter|Vole, ma chérie : notre maison garde toujours un nid pour toi. 🐦
+
+# --- Grand-père ---
+grand-father|Papi, tes histoires m'ont fait voyager bien plus loin que tous les avions. ✈️
+grand-father|Dans tes mains, il y a tout un siècle de courage et de tendresse. 🤲
+grand-father|Tu m'as appris que la patience est une force, et que le silence peut faire un câlin. 🌳
+grand-father|Près de toi, le temps marche enfin à la bonne vitesse. 🕰️
+grand-father|Tu es la racine, et si nous tenons debout, c'est grâce à toi. 🌿
+grand-father|Papi, garde-moi une place sur le banc, à côté de toi. ☀️
+
+# --- Grand-mère ---
+grand-mother|Mamie, ta maison sent l'enfance, et ton cœur aussi. 🍪
+grand-mother|Tu as tricoté notre famille maille après maille, avec un amour qui ne se détend jamais. 🧶
+grand-mother|Il suffit que tu dises mon prénom, et j'ai de nouveau cinq ans. 🥹
+grand-mother|Tes rides sont les chemins par où tous nos rires sont passés. 😊
+grand-mother|Mamie, aucune étoile au monde n'a la recette de ta lumière. 🌟
+grand-mother|Tu nous as tout donné, même la dernière part de gâteau. 🍰
 
 # --- Parrain ---
-god-father|Joyeux anniversaire parrain ! Merci de veiller sur moi depuis toujours, comme un phare discret et rassurant.
-god-father|Bon anniversaire {name} ! Avoir un parrain comme toi est une chance que je mesure chaque année un peu plus.
-god-father|Parrain, merci pour ta confiance, tes conseils et ton affection. Je te souhaite une année magnifique. Joyeux anniversaire.
-god-father|Joyeux anniversaire au meilleur des parrains ! Que ta journée soit aussi généreuse que toi.
+god-father|Parrain, un jour on t'a confié mon chemin, et tu ne l'as jamais quitté des yeux. 🧭
+god-father|Tu n'étais pas obligé de m'aimer autant, et c'est ce qui rend ton affection si précieuse. 💛
+god-father|Un parrain comme toi, c'est un ange gardien avec un excellent sens de l'humour. 😇
+god-father|Tes mots arrivent toujours au bon moment, comme une main sur l'épaule. 🤝
+god-father|Tu m'as offert bien plus que des cadeaux : du temps, et de la confiance. 🎁
+god-father|Si je crois en moi, c'est que tu as commencé avant moi. ⭐
 
 # --- Marraine ---
-god-mother|Joyeux anniversaire marraine ! Ta tendresse et ta bienveillance m'accompagnent depuis toujours.
-god-mother|Bon anniversaire {name} ! Avoir une marraine comme toi, c'est avoir une bonne étoile pour la vie.
-god-mother|Marraine, merci pour ton amour, ta présence et tous ces moments précieux. Joyeux anniversaire, je t'embrasse fort.
-god-mother|Joyeux anniversaire à la plus merveilleuse des marraines ! Que cette année te comble de bonheur.
-
-# --- Voisin(e) (vouvoiement) ---
-neighbor|Joyeux anniversaire ! C'est un vrai bonheur de vous avoir tout près de chez moi : votre gentillesse rend le quotidien plus agréable.
-neighbor|Bon anniversaire {name} ! Je vous souhaite une journée lumineuse et une année pleine de joie et de santé.
-neighbor|Joyeux anniversaire ! Merci pour votre bonne humeur et vos sourires qui égaient tout le quartier.
-neighbor|Je vous souhaite un très bel anniversaire, au milieu des personnes que vous aimez.
-neighbor|Bon anniversaire ! Que cette nouvelle année vous apporte sérénité, santé et de belles surprises.
+god-mother|Marraine, tu es la fée de mon histoire, et ta baguette, c'est ta tendresse. 🪄
+god-mother|Tu as promis de veiller sur moi, et tu as tenu parole avec tout ton cœur. 💖
+god-mother|Il y a des liens que le sang n'explique pas, et le nôtre brille. ✨
+god-mother|Dans mes grands jours comme dans les petits, j'ai toujours senti ta main. 🤍
+god-mother|Tu as illuminé mon enfance, et tu embellis encore tout le reste. 🌷
+god-mother|Si les anges ont un prénom, je connais celui du mien. 😇

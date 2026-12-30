@@ -13,20 +13,20 @@ import 'package:b_link/screens/auth_screen.dart';
 import 'package:b_link/screens/home_screen.dart';
 import 'package:b_link/screens/onboarding_screen.dart';
 import 'package:b_link/screens/profile_registration_screen.dart';
-import 'package:b_link/services/db_helper.dart';
+import 'package:b_link/services/message_repository.dart';
 import 'package:b_link/services/notification_service.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  test('message banks are imported into the real SQLite database', () async {
-    final db = DBHelper();
-    await db.importMessagesIfEmpty();
+  test('birthday messages are composed from the bundled banks', () async {
+    final repo = MessageRepository();
     for (final lang in ['fr', 'en']) {
       for (final relation in ['FRIEND', 'WIFE', 'MOTHER', 'UNKNOWN']) {
-        final msg = await db.pickMessage(relation, lang: lang);
-        expect(msg, isNotNull, reason: '$relation/$lang');
-        expect(msg!.text.trim(), isNotEmpty, reason: '$relation/$lang');
+        final text =
+            await repo.getRandomForRelation(relation, 'Léa', lang: lang);
+        expect(text, contains('Léa'), reason: '$relation/$lang');
+        expect(text.length, greaterThan(100), reason: '$relation/$lang');
       }
     }
   });

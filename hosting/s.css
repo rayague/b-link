@@ -48,11 +48,19 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* 2. Le message */
 #verses { padding: 0; }
-.verse { visibility: hidden; position: absolute; inset: 0; display: grid; place-content: center; padding: 0 max(30px, 8vw) 5svh; perspective: 900px;
-  display: flex; flex-wrap: wrap; align-content: center; justify-content: center; }
+.verse { visibility: hidden; position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2svh; padding: 0 max(30px, 8vw) 7svh; perspective: 900px; }
+.verse p { max-width: 17em; text-wrap: balance; }
+/* L'émotion de la phrase, en 3D : elle respire et pivote doucement. */
+.emo { display: flex; justify-content: center; --e: clamp(104px, min(31vw, 19svh), 190px); }
+.emo span { will-change: transform, opacity; margin: 0 -.35em; } .emo.n2 { --e: clamp(84px, min(25vw, 16svh), 150px); } .emo.n3 { --e: clamp(70px, min(21vw, 14svh), 124px); }
+.emo img { display: block; width: var(--e); height: var(--e); filter: drop-shadow(0 18px 26px rgb(0 0 0 / .42)); animation: sway 4.6s ease-in-out infinite; }
+.emo span:nth-child(2) img { animation-delay: -1.6s; } .emo span:nth-child(3) img { animation-delay: -3.1s; }
+@keyframes sway { 0%, 100% { transform: perspective(500px) translateY(4%) rotateY(-16deg) rotate(-4deg); } 50% { transform: perspective(500px) translateY(-6%) rotateY(16deg) rotate(4deg); } }
+#burst { overflow: hidden; } #burst img { position: absolute; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 8px 12px rgb(0 0 0 / .3)); }
+img.e { width: 1.32em; height: 1.32em; vertical-align: -.3em; margin: 0 .06em; }
 .verse, #sky-line { font-family: var(--serif); font-size: clamp(1.8rem, 7.6vw, 3.6rem); line-height: 1.24; text-shadow: 0 2px 26px rgb(0 0 0 / .6), 0 0 3px rgb(0 0 0 / .35); }
 .verse.long { font-size: clamp(1.4rem, 5.8vw, 2.8rem); }
-.verse .w { margin: 0 .14em; max-width: 100%; overflow-wrap: anywhere; will-change: transform, opacity; }
+.verse .w { max-width: 100%; overflow-wrap: anywhere; will-change: transform, opacity; }
 #sky-line { justify-content: flex-end; font-size: clamp(1.3rem, 5.4vw, 2.1rem); padding-bottom: 15svh; }
 .cue { position: fixed; left: 0; right: 0; bottom: max(3.4svh, 18px); font-size: .95rem; font-weight: 600; letter-spacing: .02em; pointer-events: none; transition: translate .5s, filter .5s; }
 .cue::after { content: ""; display: block; width: 2px; height: 34px; margin: 10px auto 0; border-radius: 2px; background: linear-gradient(var(--accent), transparent); animation: drip 1.9s cubic-bezier(.6,0,.3,1) infinite; transform-origin: 50% 0; }
@@ -93,7 +101,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .broken .panel { justify-content: center; } .broken #scroll { display: none; }
 
 /* Sans 3D ou avec moins de mouvement : la lettre, posée. */
-.still #open, .still #open-hint, .still #verses, .still #scroll, .still #sky-line, .still #cake, .still #story, .still #more, .still #veil, .still #finale .by { display: none; }
+.still #open, .still #open-hint, .still #verses, .still #burst, .still #scroll, .still #sky-line, .still #cake, .still #story, .still #more, .still #veil, .still #finale .by { display: none; }
 .still .panel { position: relative; height: auto; padding-bottom: 0; }
 .still #letter { min-height: 0; padding-top: 32px; } .still #from { font-size: 1.4rem; }
 
@@ -104,6 +112,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .panel { padding-top: 18px; padding-bottom: 14px; } #gift { gap: 6px; } #gift .avatar { --s: 48px; } #from { font-size: 1.5rem; max-width: none; }
-  .verse { font-size: 1.7rem; } .verse.long { font-size: 1.3rem; } #wish { font-size: 2.1rem; } #mic { margin-top: 14px; } #finale .by { --s: 48px; font-size: 1.3rem; } .cue::after { height: 14px; margin-top: 4px; }
+  .verse { font-size: 1.7rem; gap: 4px; } .emo, .emo.n2, .emo.n3 { --e: 84px; } .verse.long { font-size: 1.3rem; } #wish { font-size: 2.1rem; } #mic { margin-top: 14px; } #finale .by { --s: 48px; font-size: 1.3rem; } .cue::after { height: 14px; margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

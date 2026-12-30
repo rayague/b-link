@@ -223,7 +223,6 @@ class _MemoryDb {
   final List<Contact> rows;
   _MemoryDb(this.rows);
   Future<void> ensurePhoneColumn() async {}
-  Future<int> importMessagesIfEmpty() async => 0;
   Future<List<Contact>> getContacts() async => rows;
 }
 

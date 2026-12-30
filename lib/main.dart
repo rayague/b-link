@@ -15,7 +15,6 @@ import 'providers/contact_provider.dart';
 import 'services/analytics_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/contact_photo_store.dart';
-import 'services/db_helper.dart';
 import 'services/messaging_service.dart';
 import 'services/notification_service.dart';
 import 'screens/onboarding_screen.dart';
@@ -214,8 +213,6 @@ class _EntryPointStatefulState extends State<EntryPointStateful>
     if (!mounted) return;
     await NotificationService().requestPermission();
     if (!mounted) return;
-    // Banque de messages : prête avant qu'on ouvre la première feuille.
-    unawaited(DBHelper().importMessagesIfEmpty().catchError((_) => 0));
 
     // Toucher un rappel ouvre la fiche du contact (app ouverte ou lancée
     // depuis la notification).

@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
-import { read, verses, TEXT } from './data.js';
+import { read, verses, dress, pieces, emojis, TEXT } from './data.js';
 import { createScene } from './scene.js';
 import * as sound from './sound.js';
 
@@ -17,6 +17,7 @@ root.lang = lang; document.title = T.title;
 
 // ---------- Textes (jamais de HTML venu du lien) ----------
 const put = (id, text) => { $(id).textContent = text; };
+const image = ({ e, src }, cls) => { const img = new Image(); img.src = src; img.alt = e; img.className = cls; img.draggable = false; return img; };
 function avatar(box) {
   if (!gift.avatar) { box.remove(); return; }
   const [a, b] = gift.avatar.colors, img = new Image(); img.src = gift.avatar.src; img.alt = '';
@@ -31,7 +32,7 @@ if (!gift) {
   put('scroll', T.scroll); put('sky-line', T.sky); put('wish', T.wish); put('blow', T.blow); put('mic', T.mic);
   put('headline', `${T.happy} ${gift.to}`);
   // Le mot le plus long tient toujours sur une ligne.
-  const longest = Math.max(12, ...gift.to.split(/\s+/).map((w) => [...w].length)); $('headline').style.setProperty('--fit', String(Math.max(5, 146 / longest))); $('headline').classList.toggle('wrap', longest > 28); put('keep', T.keep); put('message', gift.message);
+  const longest = Math.max(12, ...gift.to.split(/\s+/).map((w) => [...w].length)); $('headline').style.setProperty('--fit', String(Math.max(5, 146 / longest))); $('headline').classList.toggle('wrap', longest > 28); put('keep', T.keep); $('message').replaceChildren(...pieces(gift.message).map((x) => (typeof x === 'string' ? x : image(x, 'e'))));
   document.querySelectorAll('.signature').forEach((e) => { e.textContent = gift.from; });
   put('replay', T.replay); $('cta').children[0].textContent = T.cta[0]; $('cta').children[1].textContent = T.cta[1];
   $('sound').setAttribute('aria-label', T.sound); document.querySelectorAll('.avatar').forEach(avatar);
@@ -62,7 +63,13 @@ async function boot() {
   const loaded = world.rest().then(() => lap('tout prêt'));
 
   // ---------- Matière du récit ----------
-  const parts = verses(gift.message), nodes = parts.map((t) => { const p = document.createElement('p'); p.className = 'verse'; p.textContent = t; if (t.length > 130) p.classList.add('long'); $('verses').append(p); return p; });
+  const parts = verses(gift.message), big = [], nodes = parts.map((t) => {
+    // Les émojis de la phrase, en grand et en 3D, au-dessus des mots.
+    const v = document.createElement('div'), row = document.createElement('div'), p = document.createElement('p'), d = dress(t);
+    v.className = 'verse'; row.className = `emo n${d.emojis.length}`; p.textContent = d.words; if (d.words.length > 130) v.classList.add('long');
+    big.push(d.emojis.map((x) => { const s = document.createElement('span'); s.append(image(x, '')); row.append(s); return s; }));
+    if (d.emojis.length) v.append(row); v.append(p); $('verses').append(v); return v;
+  });
   const SLOT = 1.25, SKY = 2.5, CAKE = 1.35, total = parts.length * SLOT + SKY + CAKE;
   $('story').style.height = `${(total + 1) * 100}lvh`;
   let tl = null, splits = [], stage = 'gift', atCake = false;
@@ -83,7 +90,7 @@ async function boot() {
   // ---------- Récit ----------
   const words = (i) => splits[i].words;
   function build() {
-    splits = nodes.map((n) => SplitText.create(n, { type: 'words', wordsClass: 'w', aria: 'none' }));
+    splits = nodes.map((n) => SplitText.create(n.querySelector('p'), { type: 'words', wordsClass: 'w', aria: 'none' }));
     const c = S.cam, end = parts.length * SLOT; let line = 0;
     tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '#story', start: 'top top', end: 'bottom bottom', scrub: 0.9, onUpdate: (s) => {
       const at = s.progress * total, i = Math.floor(at / SLOT); if (i !== line && i > line && i < parts.length) sound.verse(i); if (at > end + 0.5 && line <= parts.length) { sound.chime([0, 4, 7, 12, 16, 19, 24], 0.11, 0.06); line = parts.length + 1; } line = Math.max(line, i);
@@ -94,6 +101,8 @@ async function boot() {
       const k = (i + 1) / parts.length, side = i % 2 ? -1 : 1;
       tl.to(c, { x: side * 0.8, y: 5 + k * 7, z: 8 - k * 2.5, tx: -side * 1.1, ty: 6.4 + k * 6.4, tz: -10, duration: SLOT, ease: 'sine.inOut' }, i * SLOT);
       if (i) tl.fromTo(words(i), { opacity: 0, y: 34, rotationX: -55, z: -120 }, { opacity: 1, y: 0, rotationX: 0, z: 0, duration: 0.3, stagger: { amount: 0.2 }, ease: 'power2.out' }, i * SLOT - 0.05);
+      if (i && big[i].length) tl.fromTo(big[i], { autoAlpha: 0, y: 130, scale: 0.2, rotation: side * -50, z: -260 }, { autoAlpha: 1, y: 0, scale: 1, rotation: 0, z: 0, duration: 0.34, stagger: 0.05, ease: 'back.out(1.9)' }, i * SLOT - 0.1);
+      if (big[i].length) tl.to(big[i], { autoAlpha: 0, y: -170, scale: 1.7, rotation: side * 24, z: 220, immediateRender: false, duration: 0.26, stagger: 0.03, ease: 'power2.in' }, (i + 1) * SLOT - 0.38);
       tl.to(words(i), { opacity: 0, y: -40, z: 90, immediateRender: false, duration: 0.2, stagger: { amount: 0.12 }, ease: 'power1.in' }, (i + 1) * SLOT - 0.36);
     });
     tl.to(S, { rise: 5, duration: total }, 0)
@@ -124,8 +133,9 @@ async function boot() {
       .to(S, { lift: 1, duration: 3.6, ease: 'power2.inOut' }, 0.95).to(S, { box: 0, boxY: -1.6, duration: 1.0, ease: 'power2.in' }, 2.3)
       .fromTo(words(0), { opacity: 0, y: 34, rotationX: -55, z: -120 }, { opacity: 1, y: 0, rotationX: 0, z: 0, duration: 0.9, stagger: { amount: 0.8 }, ease: 'power3.out' }, 3.2)
       .fromTo('#scroll', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, 4.5);
+    if (big[0].length) o.fromTo(big[0], { autoAlpha: 0, y: 160, scale: 0.1, rotation: 60 }, { autoAlpha: 1, y: 0, scale: 1, rotation: 0, duration: 1.3, stagger: 0.12, ease: 'back.out(1.8)' }, 3);
   }
-  build(); gsap.set(nodes.flatMap((_, i) => words(i)), { opacity: 0 });
+  build(); gsap.set(nodes.flatMap((_, i) => words(i)), { opacity: 0 }); if (big.flat().length) gsap.set(big.flat(), { autoAlpha: 0 });
   $('open').addEventListener('click', open);
 
   // ---------- 2. Les bougies ----------
@@ -139,7 +149,7 @@ async function boot() {
     if (stage !== 'story' || !atCake) return; const r = world.reach();
     world.flames().forEach((f, i) => { if (Math.hypot(e.clientX - f.x, e.clientY - f.y) < r) out(i, last ? Math.max(-0.8, Math.min(0.8, (e.clientX - last) * 0.05)) : 0.3); }); last = e.clientX;
   }
-  addEventListener('pointerdown', (e) => { last = null; if (!e.target.closest('button,a')) touch(e); });
+  addEventListener('pointerdown', (e) => { last = null; if (!e.target.closest?.('button,a')) touch(e); });
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || e.buttons) touch(e); }, { passive: true });
   const next = () => world.lit().findIndex((x) => x);
   addEventListener('keydown', (e) => { if (['Enter', ' '].includes(e.key) && !e.target.closest?.('button,a') && stage === 'story' && atCake) { e.preventDefault(); out(next(), 0.3); } });
@@ -168,6 +178,17 @@ async function boot() {
 
   // ---------- 3. La fête ----------
   let show = null, title = null;
+  // Les émojis du message jaillissent du gâteau, puis flottent vers le ciel.
+  const own = [...new Map([...emojis(gift.message), ...emojis('🎂🎉💖🎈')].map((x) => [x.src, x])).values()];
+  function burst() {
+    const box = $('burst'), n = innerWidth < 700 ? 16 : 24, { width: w, height: h } = box.getBoundingClientRect(), wide = w > h * 1.2;
+    box.replaceChildren(); for (let i = 0; i < n; i++) {
+      const s = image(own[i % own.length], ''), size = gsap.utils.random(34, 78), a = (-90 + gsap.utils.random(-62, 62)) * Math.PI / 180, r = gsap.utils.random(0.3, 0.72) * h; s.alt = ''; s.width = s.height = size; box.append(s);
+      const x = w * (wide ? 0.72 : 0.5) + Math.cos(a) * r * 0.75, y = h * 0.68 + Math.sin(a) * r;
+      gsap.timeline({ delay: i * 0.05 }).fromTo(s, { x: w * (wide ? 0.72 : 0.5) - size / 2, y: h * 0.68, scale: 0, rotation: gsap.utils.random(-180, 180) }, { x, scale: 1, rotation: gsap.utils.random(-25, 25), duration: 1.5, ease: 'power3.out' }, 0)
+        .to(s, { y, duration: 1.5, ease: 'power3.out' }, 0).to(s, { y: `-=${h * 1.15}`, x: `+=${gsap.utils.random(-60, 60)}`, rotation: `+=${gsap.utils.random(-50, 50)}`, duration: gsap.utils.random(7, 12), ease: 'sine.in', onComplete: () => s.remove() }, 1.35);
+    }
+  }
   function party() {
     stage = 'party'; stopMic(); root.classList.add('hold');
     title = title || SplitText.create('#headline', { type: 'words,chars', charsClass: 'ch', wordsClass: 'w' });
@@ -175,7 +196,7 @@ async function boot() {
     show = gsap.timeline({ onComplete: () => { root.classList.remove('hold'); } });
     show.to('#cake', { autoAlpha: 0, duration: 0.6 }, 0).to(S, { dim: 0.35, sparks: 0.35, duration: 1 }, 0)
       .to(S, { party: 1, duration: 2.6, ease: 'none' }, 0.9)
-      .add(() => { world.party(true); sound.song(); for (let i = 0; i < 4; i++) gsap.delayedCall(i * 0.28, fire); }, 1.2)
+      .add(() => { world.party(true); burst(); sound.song(); for (let i = 0; i < 4; i++) gsap.delayedCall(i * 0.28, fire); }, 1.2)
       .add(() => { root.dataset.stage = 'party'; ScrollTrigger.refresh(); }, 1.3)
       .fromTo(title.chars, { autoAlpha: 0, y: 60, scale: 0.3, rotation: () => gsap.utils.random(-30, 30) }, { autoAlpha: 1, y: 0, scale: 1, rotation: 0, duration: 1, stagger: { amount: 0.9 }, ease: 'back.out(2.2)' }, 2.1)
       .fromTo('#finale .by', { autoAlpha: 0, y: 40, scale: 0.7 }, { autoAlpha: 1, y: 0, scale: 1, duration: 1, ease: 'back.out(1.8)' }, 3.2)
@@ -185,14 +206,14 @@ async function boot() {
     show.next = gsap.delayedCall(2.6, volley);
   }
   // La fête s'efface quand la lettre monte.
-  ScrollTrigger.create({ trigger: '#letter', start: 'top bottom', end: 'top 35%', scrub: true, onUpdate: (s) => { if (stage === 'party') gsap.set('#finale', { autoAlpha: 1 - s.progress }); } });
+  ScrollTrigger.create({ trigger: '#letter', start: 'top bottom', end: 'top 35%', scrub: true, onUpdate: (s) => { if (stage === 'party') gsap.set('#finale,#burst', { autoAlpha: 1 - s.progress }); } });
 
   $('replay').addEventListener('click', () => {
     root.classList.remove('hold'); show?.next?.kill(); show?.kill(); stage = 'gift'; atCake = false; root.classList.add('locked'); root.classList.remove('moved'); scrollTo(0, 0);
     world.party(false); world.relight(); world.shadows(true); put('mic', T.mic);
     ScrollTrigger.getAll().forEach((t) => t.scroll(0)); tl.progress(0); root.dataset.stage = 'gift'; ScrollTrigger.refresh();
     Object.assign(S, { release: 0, gather: 0, dim: 1, part: 0, rise: 0, sparks: 1, lift: 0, party: 0, box: 1, boxY: 0, cake: 0, lamp: 0, beam: 0, shake: 0, lid: 0, ring: 0, ringK: 0 });
-    gsap.set('#finale', { clearProps: 'all' }); gsap.set(words(0), { opacity: 0 }); gsap.set('#scroll', { autoAlpha: 0 }); gsap.set('#gift', { clearProps: 'all' }); gsap.from('#gift > *', { y: 20, autoAlpha: 0, duration: 0.8, stagger: 0.1 });
+    gsap.set('#finale,#burst', { clearProps: 'all' }); $('burst').replaceChildren(); if (big.flat().length) gsap.set(big.flat(), { autoAlpha: 0 }); gsap.set(words(0), { opacity: 0 }); gsap.set('#scroll', { autoAlpha: 0 }); gsap.set('#gift', { clearProps: 'all' }); gsap.from('#gift > *', { y: 20, autoAlpha: 0, duration: 0.8, stagger: 0.1 });
     $('open').focus({ preventScroll: true });
   });
   $('sound').addEventListener('click', () => { sound.mute(!sound.isMuted()); $('sound').setAttribute('aria-pressed', String(!sound.isMuted())); });

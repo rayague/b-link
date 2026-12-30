@@ -1,3 +1,6 @@
+import { EMOJI } from './emoji.js';
+import { EMOJI_RE, codeOf } from './emoji-code.js';
+
 // Contenu de la surprise. Tout est dans le lien, après « # » : cette partie
 // n'est jamais transmise au serveur. Lu comme du texte simple et borné : un
 // lien trafiqué ne peut ni injecter de code ni afficher une page entière.
@@ -41,9 +44,33 @@ export function verses(text) {
   const out = [];
   for (const s of parts) {
     const last = out[out.length - 1];
-    if (last && last.length + s.length < target) out[out.length - 1] = `${last} ${s}`;
+    // Une phrase attend son émoji ; une fois qu'elle l'a, elle est complète.
+    const done = last && last.length > 26 && emojis(last).length, room = emojis(s).length && !emojis(last || '').length ? 165 : target;
+    if (last && !done && last.length + s.length < room) out[out.length - 1] = `${last} ${s}`;
     else out.push(s);
   }
+  return out;
+}
+
+// Émojis d'un texte, en images 3D : [{ e, src }]. Un émoji sans version 3D
+// reste dans le texte, dessiné par le téléphone.
+export const emojis = (text) => (text.match(EMOJI_RE) || []).map((e) => ({ e, code: codeOf(e) })).filter((x) => EMOJI.has(x.code)).map((x) => ({ e: x.e, src: `/emoji/${x.code}.webp` }));
+
+// Une strophe : ses mots, et ses émojis (trois au plus) montrés en grand.
+export function dress(verse) {
+  const all = emojis(verse), seen = new Map(all.map((x) => [x.src, x]));
+  return { words: verse.replace(EMOJI_RE, (e) => (EMOJI.has(codeOf(e)) ? ' ' : e)).replace(/\s+/g, ' ').trim().replace(/ (?=[!?:;»])/g, '\u00a0'), emojis: [...seen.values()].slice(0, 3) };
+}
+
+// Le texte entier en morceaux : chaînes et émojis, dans l'ordre.
+export function pieces(text) {
+  const out = []; let at = 0;
+  for (const m of text.matchAll(EMOJI_RE)) {
+    const code = codeOf(m[0]); if (!EMOJI.has(code)) continue;
+    if (m.index > at) out.push(text.slice(at, m.index));
+    out.push({ e: m[0], src: `/emoji/${code}.webp` }); at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push(text.slice(at));
   return out;
 }
 
