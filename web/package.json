@@ -1,0 +1,19 @@
+{
+  "name": "b-link-web",
+  "private": true,
+  "type": "module",
+  "description": "Page « surprise » et avatars 3D (three.js + GSAP). Compilés vers hosting/ et assets/avatar/.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.3.0",
+    "sharp": "^0.35.6"
+  }
+}

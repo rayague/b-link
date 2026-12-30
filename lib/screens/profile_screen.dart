@@ -10,6 +10,8 @@ import '../providers/profile_provider.dart';
 import '../services/admin_service.dart';
 import '../services/analytics_service.dart';
 import '../services/photo_service.dart';
+import '../utils/avatar.dart';
+import '../widgets/avatar_picker.dart';
 import '../theme/app_theme.dart';
 import '../utils/birthday_labels.dart';
 import '../utils/zodiac.dart';
@@ -175,6 +177,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // Sinon chaque enregistrement « oublierait » la photo.
       hasPhoto: previous?.hasPhoto ?? false,
       publicPhoto: _publicPhoto,
+      avatar: previous?.avatar,
       publicSocials: _publicSocials,
       publicZodiac: _publicZodiac,
     );
@@ -219,15 +222,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
+              leading: const Icon(Icons.face_retouching_natural_outlined),
+              title: Text(l10n.translate('chooseAvatar')),
+              onTap: () => Navigator.of(sheet).pop('avatar'),
+            ),
+            ListTile(
               leading: const Icon(Icons.photo_library_outlined),
               title: Text(l10n.translate('changePhoto')),
               onTap: () => Navigator.of(sheet).pop('pick'),
             ),
-            if (current.hasPhoto)
+            if (current.hasPhoto || current.avatar != null)
               ListTile(
                 leading: Icon(Icons.delete_outline_rounded,
                     color: Theme.of(sheet).colorScheme.error),
-                title: Text(l10n.translate('removePhoto'),
+                title: Text(l10n.translate(current.hasPhoto ? 'removePhoto' : 'removeAvatar'),
                     style: TextStyle(color: Theme.of(sheet).colorScheme.error)),
                 onTap: () => Navigator.of(sheet).pop('remove'),
               ),
@@ -236,13 +244,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
     if (action == null) return;
+    Avatar? picked;
+    if (action == 'avatar') {
+      if (!mounted) return;
+      picked = await showAvatarPicker(context,
+          initial: Avatar.parse(current.avatar),
+          note: l10n.translate(
+              current.hasPhoto ? 'avatarReplacesPhoto' : 'avatarVisibility'));
+      if (picked == null) return;
+    }
     try {
-      if (action == 'pick') {
+      if (picked != null) {
+        if (current.hasPhoto) {
+          await PhotoService().deleteMine();
+          current.hasPhoto = false;
+        }
+        current.avatar = picked.code;
+      } else if (action == 'pick') {
         if (!await PhotoService().pickAndUpload()) return;
         current.hasPhoto = true;
-      } else {
+      } else if (current.hasPhoto) {
         await PhotoService().deleteMine();
         current.hasPhoto = false;
+      } else {
+        current.avatar = null;
       }
       await provider.save(current);
       if (mounted) setState(() {});
@@ -416,6 +441,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   name: profile?.name ?? '',
                   size: 88,
                   showPhoto: profile?.hasPhoto ?? false,
+                  avatar: profile?.avatar,
+                  animated: true,
                 ),
               ),
               Positioned(

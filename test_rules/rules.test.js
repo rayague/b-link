@@ -301,6 +301,13 @@ test('une région connue est acceptée, une valeur libre est refusée', async ()
     publicProfile('bob', { countryCode: 'BJ', publicCountry: true, region: 'Afrique' })));
 });
 
+test('avatar : un code court est accepté, une adresse est refusée', async () => {
+  const put = (avatar) => setDoc(doc(google('bob'), 'public_profiles/bob'), publicProfile('bob', { avatar }));
+  await assertSucceeds(put('curly-w.4.2'));
+  await assertSucceeds(put('man.1.0'));
+  for (const bad of ['https://x.y/a.png', 'man.6.0', 'man.1.9', '<b>.1.1', 12]) await assertFails(put(bad));
+});
+
 test('requête mois + région paginée autorisée', async () => {
   const q = query(collection(google('bob'), 'public_profiles'),
     where('region', '==', 'AF'),

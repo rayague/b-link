@@ -35,6 +35,16 @@ void main() {
     expect(c.imageUri, isNull);
   });
 
+  test('an avatar follows the account, unlike a photo', () async {
+    await sync.saveContact(lea().copyWith(imageUri: 'avatar:woman.4.0'));
+    var c = (await sync.getAllContacts())!.contacts.single;
+    expect(c.imageUri, 'avatar:woman.4.0');
+    // Remplacé par une photo : l'avatar disparaît aussi du compte.
+    await sync.saveContact(lea());
+    c = (await sync.getAllContacts())!.contacts.single;
+    expect(c.imageUri, isNull);
+  });
+
   test('a deleted contact leaves no personal data, only its mark', () async {
     await sync.saveContact(lea());
     await sync.deleteContact('u');

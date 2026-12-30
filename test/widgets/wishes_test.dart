@@ -93,8 +93,8 @@ void main() {
       SingleChildScrollView(
         child: TodayTwinsSection(
           loader: () async => const [
-            (uid: 'a', name: 'Léa Bernard', showPhoto: false),
-            (uid: 'b', name: '', showPhoto: false),
+            (uid: 'a', name: 'Léa Bernard', showPhoto: false, avatar: null),
+            (uid: 'b', name: '', showPhoto: false, avatar: null),
           ],
         ),
       ),
@@ -117,7 +117,7 @@ void main() {
     await _pump(
       tester,
       TodayTwinsSection(
-        loader: () async => const [(uid: 'a', name: 'Léa', showPhoto: false)],
+        loader: () async => const [(uid: 'a', name: 'Léa', showPhoto: false, avatar: null)],
       ),
       _me(public: false),
     );

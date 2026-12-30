@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../utils/avatar.dart';
 import '../models/contact.dart';
 import '../models/user_profile.dart';
 
@@ -23,7 +24,10 @@ class RemoteContacts {
       contacts.add(Contact.fromMap({
         ...data,
         'id': null, // l'ID local est propre à chaque appareil
-        'imageUri': null, // chemin d'un fichier d'un autre appareil
+        // Une photo est un fichier d'un autre appareil ; un avatar, un code.
+        'imageUri': Avatar.isContactImage(data['imageUri']?.toString())
+            ? data['imageUri']
+            : null,
         'uuid': uuid,
       }));
     });
@@ -179,8 +183,11 @@ class FirebaseSyncService {
     try {
       final data = contact.toJson()..remove('id'); // l'ID local reste local
       // La photo est un fichier de cet appareil : son chemin n'a aucun sens
-      // ailleurs (et les anciennes versions l'envoyaient : on l'efface).
-      data['imageUri'] = FieldValue.delete();
+      // ailleurs (et les anciennes versions l'envoyaient : on l'efface). Un
+      // avatar n'est qu'un code : il suit le compte.
+      if (!Avatar.isContactImage(contact.imageUri)) {
+        data['imageUri'] = FieldValue.delete();
+      }
       // Modifié ici après avoir été supprimé ailleurs : il revient.
       data['deleted'] = FieldValue.delete();
       data['userId'] = _userId;

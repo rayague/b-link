@@ -4,12 +4,15 @@ import '../l10n/app_localizations.dart';
 import '../models/contact.dart';
 import '../services/contact_photo_store.dart';
 import '../theme/app_theme.dart';
+import '../utils/avatar.dart';
 import '../utils/birthday.dart';
 import '../utils/birthday_labels.dart';
 import '../utils/relations.dart';
+import 'avatar_picker.dart';
 import 'contact_avatar.dart';
 import 'ui/birth_date_picker.dart';
 import 'ui/components.dart';
+import 'ui/glass.dart';
 
 /// Formulaire d'un contact (ajout et modification) : photo, nom, date de
 /// naissance, relation, téléphone.
@@ -63,9 +66,38 @@ class _ContactFormState extends State<ContactForm> {
     }
   }
 
+  /// Avatar 3D ou photo de la galerie.
   Future<void> _pickPhoto() async {
-    final path = await ContactPhotoStore().pick();
-    if (path != null) setState(() => _image = path);
+    FocusScope.of(context).unfocus();
+    final l10n = AppLocalizations.of(context);
+    final action = await showGlassSheet<String>(
+      context,
+      builder: (sheet) => Padding(
+        padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.face_retouching_natural_outlined),
+              title: Text(l10n.translate('chooseAvatar')),
+              onTap: () => Navigator.of(sheet).pop('avatar'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(l10n.translate('changePhoto')),
+              onTap: () => Navigator.of(sheet).pop('photo'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    final image = action == 'photo'
+        ? await ContactPhotoStore().pick()
+        : (await showAvatarPicker(context,
+                initial: Avatar.fromContactImage(_image)))
+            ?.contactImage;
+    if (image != null && mounted) setState(() => _image = image);
   }
 
   Future<void> _submit() async {
@@ -114,6 +146,7 @@ class _ContactFormState extends State<ContactForm> {
                   child: ContactAvatar(
                       name: _name.text.isEmpty ? '?' : _name.text,
                       imagePath: _image,
+                      animated: true,
                       size: 88),
                 ),
                 Positioned(
@@ -140,7 +173,9 @@ class _ContactFormState extends State<ContactForm> {
             Center(
               child: TextButton(
                 onPressed: () => setState(() => _image = null),
-                child: Text(l10n.translate('removePhoto')),
+                child: Text(l10n.translate(Avatar.isContactImage(_image)
+                    ? 'removeAvatar'
+                    : 'removePhoto')),
               ),
             ),
           const SizedBox(height: Space.l),

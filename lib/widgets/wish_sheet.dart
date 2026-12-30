@@ -19,6 +19,7 @@ Future<void> showWishSheet(
   required String uid,
   required String name,
   bool showPhoto = false,
+  String? avatar,
   WishService? service,
 }) {
   return showGlassSheet<void>(
@@ -27,6 +28,7 @@ Future<void> showWishSheet(
         uid: uid,
         name: name,
         showPhoto: showPhoto,
+        avatar: avatar,
         service: service ?? WishService()),
   );
 }
@@ -35,11 +37,13 @@ class _WishSheet extends StatefulWidget {
   final String uid;
   final String name;
   final bool showPhoto;
+  final String? avatar;
   final WishService service;
   const _WishSheet(
       {required this.uid,
       required this.name,
       required this.showPhoto,
+      required this.avatar,
       required this.service});
 
   @override
@@ -143,7 +147,8 @@ class _WishSheetState extends State<_WishSheet> {
                   uid: widget.uid,
                   name: widget.name,
                   size: 48,
-                  showPhoto: widget.showPhoto),
+                  showPhoto: widget.showPhoto,
+                  avatar: widget.avatar),
               const SizedBox(width: Space.m),
               Expanded(
                 child: Text(

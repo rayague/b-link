@@ -8,6 +8,7 @@ import '../services/notification_service.dart';
 import '../services/firebase_sync_service.dart';
 import '../services/analytics_service.dart';
 import '../services/contact_photo_store.dart';
+import '../utils/avatar.dart';
 import '../utils/birthday.dart';
 
 class ContactProvider extends ChangeNotifier {
@@ -228,9 +229,10 @@ class ContactProvider extends ChangeNotifier {
       final r = remoteByUuid[l.uuid];
       if (r == null) continue;
       if (r.updatedAt > l.updatedAt) {
-        // L'ID et la photo appartiennent à cet appareil.
-        plan.updateLocally
-            .add(r.copyWith(id: l.id, uuid: l.uuid, imageUri: l.imageUri));
+        // L'ID et la photo appartiennent à cet appareil ; l'avatar, au compte.
+        final photo = Avatar.isContactImage(l.imageUri) ? null : l.imageUri;
+        plan.updateLocally.add(r.copyWith(
+            id: l.id, uuid: l.uuid, imageUri: r.imageUri ?? photo));
       } else if (l.updatedAt > r.updatedAt) {
         plan.upload.add(l);
       }

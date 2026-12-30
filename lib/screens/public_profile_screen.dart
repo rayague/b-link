@@ -181,6 +181,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   name: name,
                   size: 88,
                   showPhoto: profile.publicPhoto,
+                  avatar: profile.avatar,
+                  animated: true,
                 ),
                 const SizedBox(height: Space.l),
                 Text(name, style: t.headlineSmall, textAlign: TextAlign.center),
@@ -197,7 +199,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                         name: profile.isPublic && profile.publicName
                             ? profile.name.split(' ').first
                             : l10n.translate('anonymousProfile'),
-                        showPhoto: profile.publicPhoto),
+                        showPhoto: profile.publicPhoto,
+                        avatar: profile.avatar),
                     icon: const Icon(Icons.cake_outlined, size: 18),
                     label: Text(l10n.translate('sendWish')),
                   ),

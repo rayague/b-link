@@ -87,3 +87,4 @@ ADMIN_CREDENTIALS.txt
 
 # Firestore rules tests
 /test_rules/node_modules/
+/web/node_modules/

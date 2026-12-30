@@ -1,3 +1,4 @@
+import '../utils/avatar.dart';
 import '../utils/city.dart';
 import '../utils/regions.dart';
 import 'dart:convert';
@@ -33,6 +34,8 @@ class UserProfile {
   bool hasPhoto; // photo dans Storage (profile_photos/{uid}/photo.jpg)
   bool publicPhoto; // photo visible des autres membres
 
+  String? avatar; // code d'avatar 3D (voir utils/avatar.dart)
+
   String? birthDayKey; // MM-DD for indexing
 
   UserProfile({
@@ -63,6 +66,7 @@ class UserProfile {
     this.publicCountry = false,
     this.hasPhoto = false,
     this.publicPhoto = false,
+    this.avatar,
     this.birthDayKey,
   });
 
@@ -107,6 +111,7 @@ class UserProfile {
       publicCountry: toBool(map['publicCountry']),
       hasPhoto: toBool(map['hasPhoto']),
       publicPhoto: toBool(map['publicPhoto']),
+      avatar: map['avatar'] as String?,
       birthDayKey: map['birthDayKey'] as String?,
     );
   }
@@ -162,6 +167,7 @@ class UserProfile {
         'publicCountry': publicCountry,
         'hasPhoto': hasPhoto,
         'publicPhoto': publicPhoto,
+        'avatar': avatar,
         'birthDayKey': birthDayKey,
       };
 
@@ -220,6 +226,8 @@ class UserProfile {
       if (allowed && value != null) data[key] = value;
     }
 
+    // Un avatar est un dessin choisi pour être vu : il suit le profil.
+    put(Avatar.parse(avatar) != null, 'avatar', avatar);
     put(publicName, 'name', name);
     put(publicBirthDate, 'birthDate', birthDate.toIso8601String());
     put(publicBirthDate && publicBirthTime, 'birthTime', birthTime);

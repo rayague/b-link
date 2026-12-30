@@ -81,7 +81,7 @@ void main() {
         'publicName', 'publicBirthDate', 'publicBirthTime', 'publicBirthPlace',
         'publicBirthCountry', 'publicBirthCity', 'publicSocials',
         'publicZodiac', 'updatedAt', 'countryCode', 'publicCountry',
-        'publicPhoto', 'cityKey', 'region',
+        'publicPhoto', 'cityKey', 'region', 'avatar',
       };
       final p = _profile(
           publicName: true, publicBirthDate: true, publicSocials: true)
@@ -124,6 +124,14 @@ void main() {
     expect(p.toPublicJson()['publicPhoto'], isFalse);
     // Jamais d'URL ni de chemin de fichier dans la projection publique.
     expect(p.toPublicJson().keys.any((k) => k.toLowerCase().contains('url')), isFalse);
+  });
+
+  test('only a known avatar is published', () {
+    final p = _profile()..avatar = 'curly-w.4.2';
+    expect(p.toPublicJson()['avatar'], 'curly-w.4.2');
+    expect(UserProfile.fromMap(p.toJson()).avatar, 'curly-w.4.2');
+    p.avatar = 'https://exemple.com/a.png';
+    expect(p.toPublicJson().containsKey('avatar'), isFalse);
   });
 
   test('a public projection without birthDate can still be read', () {

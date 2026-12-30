@@ -3,10 +3,12 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../services/photo_service.dart';
+import '../utils/avatar.dart';
+import 'avatar_view.dart';
 import 'ui/components.dart';
 
-/// Avatar rond d'un profil : sa photo si elle existe et est visible, sinon
-/// son initiale.
+/// Image ronde d'un profil : sa photo si elle existe et est visible, sinon
+/// son avatar 3D, sinon son initiale.
 class ProfileAvatar extends StatefulWidget {
   final String? uid;
   final String name;
@@ -16,12 +18,18 @@ class ProfileAvatar extends StatefulWidget {
   /// partagée), ce qui évite une requête inutile.
   final bool showPhoto;
 
+  /// Code d'avatar (voir utils/avatar.dart).
+  final String? avatar;
+  final bool animated;
+
   const ProfileAvatar({
     super.key,
     required this.uid,
     required this.name,
     this.size = 44,
     this.showPhoto = true,
+    this.avatar,
+    this.animated = false,
   });
 
   @override
@@ -61,7 +69,11 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = InitialsAvatar(name: widget.name, size: widget.size);
+    final avatar = Avatar.parse(widget.avatar);
+    final Widget fallback = avatar == null
+        ? InitialsAvatar(name: widget.name, size: widget.size)
+        : AvatarView(
+            avatar: avatar, size: widget.size, animated: widget.animated);
     final future = _bytes;
     if (future == null) return fallback;
     return FutureBuilder<Uint8List?>(

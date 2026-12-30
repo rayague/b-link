@@ -103,6 +103,16 @@ void main() {
       expect(plan.deleteRemote, ['b', 'c']);
     });
 
+    test('an avatar changed or removed elsewhere is followed here', () {
+      Contact merged(String? here, String? there) => ContactProvider.planMerge([
+            _c('Léa', id: 4, uuid: 'a', at: 100).copyWith(imageUri: here)
+          ], [
+            _c('Léa', uuid: 'a', at: 200).copyWith(imageUri: there)
+          ]).updateLocally.single;
+      expect(merged('/photo.jpg', 'avatar:man.3.1').imageUri, 'avatar:man.3.1');
+      expect(merged('avatar:woman.4.0', null).imageUri, isNull);
+    });
+
     test('the most recent edit wins, whichever device made it', () {
       final fromServer = ContactProvider.planMerge([
         Contact(

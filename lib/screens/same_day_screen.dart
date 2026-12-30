@@ -315,6 +315,7 @@ class _SameDayScreenState extends State<SameDayScreen> {
                         if (place.isNotEmpty) place,
                       ].join(' · '),
                       showPhoto: it['publicPhoto'] == true,
+                      avatar: it['avatar'] as String?,
                       onTap: () => _open(it),
                       // Pas de message pour un profil dont le nom est masqué.
                       onMessage: name.isEmpty
@@ -498,6 +499,7 @@ class _TwinTile extends StatelessWidget {
   final String name;
   final String subtitle;
   final bool showPhoto;
+  final String? avatar;
   final VoidCallback onTap;
   final VoidCallback? onMessage;
 
@@ -507,6 +509,7 @@ class _TwinTile extends StatelessWidget {
     required this.name,
     required this.subtitle,
     required this.showPhoto,
+    required this.avatar,
     required this.onTap,
     required this.onMessage,
   });
@@ -520,7 +523,8 @@ class _TwinTile extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          ProfileAvatar(uid: uid, name: name, showPhoto: showPhoto),
+          ProfileAvatar(
+              uid: uid, name: name, showPhoto: showPhoto, avatar: avatar),
           const SizedBox(width: Space.m),
           Expanded(
             child: Column(

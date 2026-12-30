@@ -11,7 +11,12 @@ import 'ui/components.dart';
 import 'wish_sheet.dart';
 
 /// Un membre de l'annuaire qui fête son anniversaire aujourd'hui.
-typedef TodayTwin = ({String uid, String name, bool showPhoto});
+typedef TodayTwin = ({
+  String uid,
+  String name,
+  bool showPhoto,
+  String? avatar
+});
 
 /// « Aujourd'hui dans le monde » : les membres qui fêtent leur anniversaire
 /// aujourd'hui, à qui l'on peut envoyer un vœu. Rien n'est affiché s'il n'y
@@ -45,6 +50,7 @@ class _TodayTwinsSectionState extends State<TodayTwinsSection> {
                   ? (d.data()['name'] as String? ?? '')
                   : '',
               showPhoto: d.data()['publicPhoto'] == true,
+              avatar: d.data()['avatar'] as String?,
             ),
       ];
     } catch (e) {
@@ -121,6 +127,7 @@ class _Bubble extends StatelessWidget {
             uid: twin.uid,
             name: name,
             showPhoto: twin.showPhoto,
+            avatar: twin.avatar,
             service: service),
         child: Column(
           children: [
@@ -132,7 +139,11 @@ class _Bubble extends StatelessWidget {
                 border: Border.all(color: c.secondary, width: 2),
               ),
               child: ProfileAvatar(
-                  uid: twin.uid, name: name, size: 56, showPhoto: twin.showPhoto),
+                  uid: twin.uid,
+                  name: name,
+                  size: 56,
+                  showPhoto: twin.showPhoto,
+                  avatar: twin.avatar),
             ),
             const SizedBox(height: Space.s),
             Text(name,

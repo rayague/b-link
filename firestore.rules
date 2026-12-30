@@ -73,8 +73,11 @@ service cloud.firestore {
              'publicBirthTime', 'publicBirthPlace', 'publicBirthCountry',
              'publicBirthCity', 'publicSocials', 'publicZodiac', 'updatedAt',
              'countryCode', 'publicCountry', 'publicPhoto', 'cityKey',
-             'region'
+             'region', 'avatar'
            ])
+        // Avatar 3D : un code « visage.carnation.fond », jamais une adresse.
+        && (!('avatar' in request.resource.data)
+            || request.resource.data.avatar.matches('^[a-z]+(-[wm])?[.][1-5][.][0-7]$'))
         // Pays de résidence : code ISO 3166-1 alpha-2 (filtre "Mon pays").
         && (!('countryCode' in request.resource.data)
             || request.resource.data.countryCode.matches('^[A-Z]{2}$'))
