@@ -46,7 +46,7 @@ français et en anglais, thèmes clair et sombre.
 
 | | |
 |---|---|
-| **Même jour** | Annuaire volontaire des personnes nées le même jour (ou la même semaine, le même mois), dans le monde, sur un continent, dans n'importe quel pays ou dans votre ville. |
+| **Même jour** | Un **globe 3D vivant** montre où sont vos jumeaux d'anniversaire : on le tourne du doigt, on touche un visage pour voir le pays. Le jour et la nuit y sont ceux de l'instant présent. Seuls ceux qui affichent leur pays y figurent. Annuaire volontaire des personnes nées le même jour (ou la même semaine, le même mois), dans le monde, sur un continent, dans n'importe quel pays ou dans votre ville. |
 | **Aujourd'hui dans le monde** | Les membres dont c'est l'anniversaire ; on leur envoie un **vœu** parmi 30 messages, jamais un qu'ils ont déjà reçu. |
 | **Mur de vœux** | Le jour J, tous les vœux reçus de vos jumeaux, avec une notification à chaque nouveau vœu. |
 | **Mon jour** | Ce que votre date a d'unique, les **personnalités nées le même jour** (Wikipédia), une carte à partager. |
@@ -85,6 +85,10 @@ français et en anglais, thèmes clair et sombre.
 | Accueil (sombre) | Prochain anniversaire | Contacts | Profil |
 |---|---|---|---|
 | <img src="Docs/screenshots/home_dark.png" width="180"> | <img src="Docs/screenshots/home_next_light.png" width="180"> | <img src="Docs/screenshots/list_light.png" width="180"> | <img src="Docs/screenshots/profile_dark.png" width="180"> |
+
+| Même jour : le globe | Un pays touché |
+|:---:|:---:|
+| <img src="Docs/screenshots/same_day_globe.jpg" width="200" alt="Globe des jumeaux d'anniversaire"> | <img src="Docs/screenshots/same_day_country.jpg" width="200" alt="Personnes du pays touché"> |
 
 | Votre signe | Même jour : où chercher | Date de naissance | Réglages |
 |---|---|---|---|
@@ -205,9 +209,12 @@ surprise : `cd web && node tools/onboarding.mjs`.
 
 ## Crédits
 
+- Globe de « Même jour » : images de la Terre de la NASA (Blue Marble,
+  Black Marble), fournies avec
+  [three-globe](https://github.com/vasturiano/three-globe) (MIT).
 - Visages des avatars et émojis 3D : [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
   de Microsoft, licence MIT ([texte](assets/avatars/LICENSE.txt)).
-- Globe de la présentation : [Natural Earth](https://www.naturalearthdata.com),
+- Globe de la présentation et position des pays : [Natural Earth](https://www.naturalearthdata.com),
   domaine public.
 - Page surprise : [three.js](https://threejs.org) (MIT) et
   [GSAP](https://gsap.com) (licence standard gratuite) ; police

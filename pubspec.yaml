@@ -77,8 +77,11 @@ flutter:
     - assets/icon/app_icon.png
     - assets/avatars/
     - assets/onboarding/
+    - assets/globe/
     - assets/emoji/
     - assets/surprise/
+  shaders:
+    - shaders/earth.frag
 
 # Icône de l'app, générée depuis le logo (assets/logoApp.jpg recadré sur le
 # motif central). Régénérer : dart run flutter_launcher_icons

@@ -17,6 +17,8 @@ import '../utils/birthday_labels.dart';
 import '../utils/city.dart';
 import '../utils/regions.dart';
 import '../widgets/message_sheet.dart';
+import '../widgets/globe/globe_math.dart';
+import '../widgets/globe/twins_globe.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/ui/components.dart';
 import '../widgets/ui/country_sheet.dart';
@@ -27,7 +29,10 @@ import 'public_profile_screen.dart';
 /// Annuaire « Même jour » : les profils publics nés le même jour (ou la
 /// même semaine, le même mois), dans le monde, le pays ou la ville.
 class SameDayScreen extends StatefulWidget {
-  const SameDayScreen({super.key});
+  /// Remplaçable dans les tests.
+  final DirectoryService? directory;
+  final DateTime? now;
+  const SameDayScreen({super.key, this.directory, this.now});
 
   @override
   State<SameDayScreen> createState() => _SameDayScreenState();
@@ -79,7 +84,7 @@ class _SameDayScreenState extends State<SameDayScreen> {
   UserProfile? get _me => context.read<ProfileProvider>().profile;
 
   Query<Map<String, dynamic>> _query(UserProfile me) =>
-      DirectoryService().query(
+      (widget.directory ?? DirectoryService()).query(
         me.birthDate,
         _period,
         countryCode: switch (_scope) {
@@ -211,6 +216,14 @@ class _SameDayScreenState extends State<SameDayScreen> {
 
   static bool _flag(dynamic v) => v == true || v == 1;
 
+  /// Ce que le globe doit montrer quand un filtre est choisi.
+  EarthPoint? _focus(UserProfile? me) => switch (_scope) {
+        _Scope.world => null,
+        _Scope.country || _Scope.city => countryPoint(me?.countryCode),
+        _Scope.otherCountry => countryPoint(_scopeCode),
+        _Scope.region => regionPoint(_scopeCode),
+      };
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -236,13 +249,33 @@ class _SameDayScreenState extends State<SameDayScreen> {
           slivers: [
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
-                  padding.left, padding.top, padding.right, Space.m),
+                  padding.left, padding.top, padding.right, 0),
               sliver: SliverToBoxAdapter(
-                  child: _Header(
+                  child: _Title(
                 me: me,
                 count: _items.length,
                 hasMore: _hasMore && _items.isNotEmpty,
                 loading: (_loading && _items.isEmpty) || _failed,
+                period: _period,
+              )),
+            ),
+            // Le globe prend toute la largeur de l'écran.
+            SliverToBoxAdapter(
+              child: TwinsGlobe(
+                me: me,
+                twins: _items,
+                loading: _loading || _failed,
+                focus: _focus(me),
+                now: widget.now,
+                onOpen: _open,
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                  padding.left, Space.l, padding.right, Space.m),
+              sliver: SliverToBoxAdapter(
+                  child: _Header(
+                me: me,
                 period: _period,
                 scope: _scope,
                 scopeCode: _scopeCode,
@@ -252,9 +285,11 @@ class _SameDayScreenState extends State<SameDayScreen> {
               )),
             ),
             if (_loading && _items.isEmpty)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(child: CircularProgressIndicator()),
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(Space.xxl),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
               )
             else if (_failed)
               SliverFillRemaining(
@@ -342,11 +377,56 @@ class _SameDayScreenState extends State<SameDayScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
+/// La date partagée et le nombre de jumeaux, au-dessus du globe.
+class _Title extends StatelessWidget {
   final UserProfile? me;
   final int count;
   final bool hasMore;
   final bool loading;
+  final DirectoryPeriod period;
+
+  const _Title({
+    required this.me,
+    required this.count,
+    required this.hasMore,
+    required this.loading,
+    required this.period,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final me = this.me;
+    if (me == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final c = Theme.of(context).colorScheme;
+    return Column(children: [
+      Text(l10n.translate('yourBirthday').toUpperCase(),
+          textAlign: TextAlign.center,
+          style: t.labelSmall?.copyWith(color: c.onSurfaceVariant)),
+      const SizedBox(height: Space.xs),
+      Text(dayMonthLabel(l10n, me.birthDate),
+          textAlign: TextAlign.center, style: t.headlineMedium),
+      const SizedBox(height: Space.xs),
+      Text(
+        loading
+            ? ' '
+            : l10n
+                .translate(switch (period) {
+                  DirectoryPeriod.day => 'twinsCountDay',
+                  DirectoryPeriod.week => 'twinsCountWeek',
+                  DirectoryPeriod.month => 'twinsCountMonth',
+                })
+                .replaceAll('{count}', '$count${hasMore ? '+' : ''}'),
+        textAlign: TextAlign.center,
+        style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+      ),
+    ]);
+  }
+}
+
+class _Header extends StatelessWidget {
+  final UserProfile? me;
   final DirectoryPeriod period;
   final _Scope scope;
   final String? scopeCode;
@@ -356,9 +436,6 @@ class _Header extends StatelessWidget {
 
   const _Header({
     required this.me,
-    required this.count,
-    required this.hasMore,
-    required this.loading,
     required this.period,
     required this.scope,
     required this.scopeCode,
@@ -371,7 +448,6 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
     final hasCountry = UserProfile.isValidCountryCode(me?.countryCode);
     final hasCity = cityKey(me?.countryCode, me?.birthCity) != null;
     final flag =
@@ -405,26 +481,6 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (me != null) ...[
-            Text(l10n.translate('yourBirthday').toUpperCase(),
-                style: t.labelSmall?.copyWith(color: c.onSurfaceVariant)),
-            const SizedBox(height: Space.xs),
-            Text(dayMonthLabel(l10n, me!.birthDate), style: t.headlineMedium),
-            const SizedBox(height: Space.xs),
-            Text(
-              loading
-                  ? ' '
-                  : l10n
-                      .translate(switch (period) {
-                        DirectoryPeriod.day => 'twinsCountDay',
-                        DirectoryPeriod.week => 'twinsCountWeek',
-                        DirectoryPeriod.month => 'twinsCountMonth',
-                      })
-                      .replaceAll('{count}', '$count${hasMore ? '+' : ''}'),
-              style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
-            ),
-            const SizedBox(height: Space.l),
-          ],
           SegmentedButton<DirectoryPeriod>(
             segments: [
               ButtonSegment(
