@@ -76,6 +76,7 @@ flutter:
     - assets/messages_fr.txt
     - assets/icon/app_icon.png
     - assets/avatars/
+    - assets/onboarding/
     - assets/emoji/
     - assets/surprise/
 

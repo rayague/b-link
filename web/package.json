@@ -12,8 +12,11 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "d3-geo": "^3.1.2",
     "esbuild": "^0.28.2",
     "puppeteer-core": "^26.3.0",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   }
 }
