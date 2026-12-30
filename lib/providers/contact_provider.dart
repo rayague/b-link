@@ -151,10 +151,10 @@ class ContactProvider extends ChangeNotifier {
         await _db.insertContact(contact);
       }
       for (final uuid in plan.deleteRemote) {
-        unawaited(_firebaseSync!.deleteContact(uuid));
+        unawaited(_firebaseSync.deleteContact(uuid));
       }
       for (final contact in plan.upload) {
-        unawaited(_firebaseSync!.saveContact(contact));
+        unawaited(_firebaseSync.saveContact(contact));
       }
       _lastSync = DateTime.now();
       if (plan.changesLocal) {

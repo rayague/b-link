@@ -76,13 +76,17 @@ class _ContactFormState extends State<ContactForm> {
     final phone = _phone.text.trim();
     setState(() => _saving = true);
     try {
-      await widget.onSubmit(Contact(
-        id: widget.initial?.id,
-        uuid: widget.initial?.uuid,
-        name: _name.text.trim(),
-        date: '${b.year.toString().padLeft(4, '0')}-'
-            '${b.month.toString().padLeft(2, '0')}-'
-            '${b.day.toString().padLeft(2, '0')}',
+      final name = _name.text.trim();
+      final date = '${b.year.toString().padLeft(4, '0')}-'
+          '${b.month.toString().padLeft(2, '0')}-'
+          '${b.day.toString().padLeft(2, '0')}';
+      // À partir de la fiche : les champs que ce formulaire n'affiche pas
+      // (idées cadeaux, souhait envoyé) sont conservés.
+      final base = widget.initial ??
+          Contact(name: name, date: date, relation: _relation);
+      await widget.onSubmit(base.copyWith(
+        name: name,
+        date: date,
         relation: _relation,
         phone: phone.isEmpty ? null : phone,
         imageUri: _image,

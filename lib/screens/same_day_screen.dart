@@ -285,7 +285,7 @@ class _SameDayScreenState extends State<SameDayScreen> {
                     padding.left, 0, padding.right, padding.bottom),
                 sliver: SliverList.separated(
                   itemCount: _items.length + (_loading ? 1 : 0),
-                  separatorBuilder: (_, __) => const SizedBox(height: Space.s),
+                  separatorBuilder: (_, _) => const SizedBox(height: Space.s),
                   itemBuilder: (context, i) {
                     if (i == _items.length) {
                       return const Padding(

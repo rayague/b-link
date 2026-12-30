@@ -84,7 +84,7 @@ class SafetyService {
     if (me == null) return;
     try {
       await _blocks(me).doc(uid).set({
-        if (name != null) 'name': name,
+        'name': ?name,
         'blockedAt': FieldValue.serverTimestamp(),
       });
     } catch (e) {

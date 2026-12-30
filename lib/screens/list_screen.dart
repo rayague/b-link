@@ -319,7 +319,7 @@ class _ListScreenState extends State<ListScreen> {
                       padding.left, 0, padding.right, padding.bottom),
                   sliver: SliverList.separated(
                     itemCount: rows.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const SizedBox(height: Space.s),
                     itemBuilder: (context, i) {
                       final (contact, days) = rows[i];

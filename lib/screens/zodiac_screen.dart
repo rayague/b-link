@@ -9,6 +9,7 @@ import '../services/analytics_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui/components.dart';
 import '../widgets/ui/glass.dart';
+import '../widgets/ui/reveal.dart';
 
 /// Le signe de l'utilisateur : un portrait détaillé, ses dons, ce qui le
 /// fait grandir, l'amour, l'amitié, le travail, ses affinités.
@@ -74,7 +75,7 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
             zodiacModality(id).clamp(0, 2)]);
     final opposite = zodiacOpposite(id);
     var section = 0;
-    Widget reveal(Widget child) => _Reveal(index: section++, child: child);
+    Widget reveal(Widget child) => Reveal(index: section++, child: child);
 
     return AppScaffold(
       title: Text(l10n.translate('yourZodiacSign')),
@@ -307,28 +308,6 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Apparition douce, décalée section par section, à l'ouverture.
-class _Reveal extends StatelessWidget {
-  final int index;
-  final Widget child;
-  const _Reveal({required this.index, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    final delay = (index * 0.07).clamp(0.0, 0.5);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 500 + (delay * 1000).round()),
-      curve: Interval(delay, 1, curve: Curves.easeOutCubic),
-      builder: (context, v, child) => Opacity(
-        opacity: v,
-        child: Transform.translate(offset: Offset(0, 16 * (1 - v)), child: child),
-      ),
-      child: child,
     );
   }
 }

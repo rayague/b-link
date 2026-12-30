@@ -172,7 +172,7 @@ class _BirthDatePickerState extends State<_BirthDatePicker> {
             duration: const Duration(milliseconds: 180),
             layoutBuilder: (current, previous) => Stack(
               alignment: Alignment.centerLeft,
-              children: [...previous, if (current != null) current],
+              children: [...previous, ?current],
             ),
             child: Text(
               _inFuture ? l10n.translate('dateInFuture') : _capitalize(summary),

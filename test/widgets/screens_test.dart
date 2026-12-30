@@ -25,6 +25,11 @@ class _FakeDb {
     rows.add(c.copyWith(id: rows.length + 100));
     return rows.length + 99;
   }
+
+  Future<int> updateContact(Contact c) async {
+    rows[rows.indexWhere((r) => r.id == c.id)] = c;
+    return 1;
+  }
 }
 
 class _FakePhone extends PhoneContactsService {
@@ -124,11 +129,55 @@ void main() {
       [Contact(id: 1, name: 'Léa', date: _birth(12, 27), relation: 'FRIEND')],
       me: me,
     );
+    await tester.pump(const Duration(seconds: 2)); // le nombre défile
     expect(find.text('PROCHAIN ANNIVERSAIRE'), findsOneWidget);
     expect(find.text('Léa'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
     // Pas de section « À venir » vide sous la carte.
     expect(find.text('À venir'), findsNothing);
+  });
+
+  testWidgets('a birthday months away is announced, not « none »',
+      (tester) async {
+    await _pump(
+      tester,
+      const HomeScreen(),
+      [Contact(id: 1, name: 'Léa', date: _birth(200, 27), relation: 'FRIEND')],
+      me: me,
+    );
+    expect(find.text('PROCHAIN ANNIVERSAIRE'), findsOneWidget);
+    expect(find.text('Aucun anniversaire noté'), findsNothing);
+  });
+
+  testWidgets('everyone celebrated today can be written to', (tester) async {
+    await _pump(
+      tester,
+      const HomeScreen(),
+      [
+        Contact(id: 1, name: 'Adam', date: _birth(0, 30), relation: 'FRIEND'),
+        Contact(id: 2, name: 'Zoé', date: _birth(0, 20), relation: 'FRIEND'),
+      ],
+      me: me,
+    );
+    expect(find.text('Offrir une surprise'), findsNWidgets(2));
+    expect(find.text('Marquer comme souhaité'), findsNWidgets(2));
+  });
+
+  testWidgets('a birthday missed yesterday is caught up, then goes away',
+      (tester) async {
+    await _pump(
+      tester,
+      const HomeScreen(),
+      [
+        Contact(
+            id: 1, uuid: 'u', name: 'Léa', date: _birth(-1, 27), relation: 'FRIEND'),
+      ],
+      me: me,
+    );
+    expect(find.text("Il n'est pas trop tard"), findsOneWidget);
+    await tester.tap(find.byTooltip('Marquer comme souhaité'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text("Il n'est pas trop tard"), findsNothing);
   });
 
   testWidgets('contact list is sorted by next birthday and searchable',

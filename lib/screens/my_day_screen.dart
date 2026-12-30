@@ -369,7 +369,7 @@ class _Portrait extends StatelessWidget {
         fit: BoxFit.cover,
         cacheWidth: 132,
         headers: const {'User-Agent': 'B-Link/1.0 (https://b-link-3b2d5.web.app)'},
-        errorBuilder: (_, __, ___) => fallback,
+        errorBuilder: (_, _, _) => fallback,
         loadingBuilder: (_, child, progress) =>
             progress == null ? child : fallback,
       ),

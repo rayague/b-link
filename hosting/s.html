@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Une surprise t'attend 🎁</title>
+  <meta name="description" content="Quelqu'un a pensé à toi. Ouvre ta surprise.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0e1018">
+  <meta property="og:title" content="Une surprise t'attend 🎁">
+  <meta property="og:description" content="Quelqu'un a pensé à toi. Touche pour l'ouvrir.">
+  <meta property="og:image" content="https://b-link-3b2d5.web.app/icon-192.png">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/s.css">
+</head>
+<!-- Le contenu (prénom, message, signature) est dans le lien, après le « # » :
+     cette partie n'est jamais envoyée au serveur. Rien n'est enregistré. -->
+<body data-stage="gift">
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <button id="sound" type="button" aria-pressed="true" hidden></button>
+
+  <main>
+    <section id="gift">
+      <p id="from" class="soft"></p>
+      <button id="open" type="button">
+        <svg viewBox="0 0 200 200" width="220" height="220" aria-hidden="true">
+          <defs>
+            <linearGradient id="box" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="var(--box-1)"/><stop offset="1" stop-color="var(--box-2)"/>
+            </linearGradient>
+            <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fbeec2"/><stop offset="1" stop-color="#d9a94a"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="100" cy="182" rx="70" ry="8" fill="#000" opacity=".35"/>
+          <rect x="38" y="92" width="124" height="86" rx="10" fill="url(#box)"/>
+          <rect x="90" y="92" width="20" height="86" fill="url(#gold)"/>
+          <g id="lid">
+            <rect x="30" y="70" width="140" height="28" rx="8" fill="url(#box)"/>
+            <rect x="30" y="70" width="140" height="28" rx="8" fill="#fff" opacity=".10"/>
+            <rect x="90" y="70" width="20" height="28" fill="url(#gold)"/>
+            <path d="M100 70C84 38 52 40 58 58c4 12 26 13 42 12Z" fill="url(#gold)"/>
+            <path d="M100 70c16-32 48-30 42-12-4 12-26 13-42 12Z" fill="url(#gold)"/>
+            <circle cx="100" cy="68" r="8" fill="#fbeec2"/>
+          </g>
+        </svg>
+      </button>
+      <p id="open-hint" class="hint"></p>
+    </section>
+
+    <section id="cake">
+      <h1 id="wish"></h1>
+      <p id="blow-hint" class="hint"></p>
+      <button id="mic" class="pill" type="button" hidden></button>
+    </section>
+
+    <section id="party" aria-live="polite">
+      <h1 id="headline"></h1>
+      <div class="card">
+        <p id="message"></p>
+        <p id="signature"></p>
+      </div>
+      <button id="replay" class="ghost" type="button"></button>
+      <a id="cta" href="/"><strong></strong><span></span></a>
+    </section>
+  </main>
+  <script src="/s.js"></script>
+</body>
+</html>

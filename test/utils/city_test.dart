@@ -33,7 +33,7 @@ void main() {
     Future<void> add(String uid, String? key) =>
         db.collection('public_profiles').doc(uid).set({
           'uid': uid, 'birthDayKey': '10-15', 'isPublic': true,
-          if (key != null) 'cityKey': key,
+          'cityKey': ?key,
         });
     await add('abidjan', 'CI:abidjan');
     await add('paris-fr', 'FR:paris');

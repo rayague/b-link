@@ -228,7 +228,7 @@ class _ImportContactsScreenState extends State<ImportContactsScreen> {
               padding.left, 0, padding.right, padding.bottom),
           sliver: SliverList.separated(
             itemCount: visible.length,
-            separatorBuilder: (_, __) => const SizedBox(height: Space.xs),
+            separatorBuilder: (_, _) => const SizedBox(height: Space.xs),
             itemBuilder: (context, i) {
               final c = visible[i];
               return _CandidateTile(

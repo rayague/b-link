@@ -87,7 +87,7 @@ class _TodayTwinsSectionState extends State<TodayTwinsSection> {
                         scrollDirection: Axis.horizontal,
                         clipBehavior: Clip.none,
                         itemCount: twins.length,
-                        separatorBuilder: (_, __) =>
+                        separatorBuilder: (_, _) =>
                             const SizedBox(width: Space.s),
                         itemBuilder: (context, i) => _Bubble(
                             twin: twins[i], service: widget.wishService),

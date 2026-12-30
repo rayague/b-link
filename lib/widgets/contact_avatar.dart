@@ -28,7 +28,7 @@ class ContactAvatar extends StatelessWidget {
         cacheWidth: (size * 3).round(),
         gaplessPlayback: true,
         // Fichier supprimé par le système : on retombe sur l'initiale.
-        errorBuilder: (_, __, ___) => fallback,
+        errorBuilder: (_, _, _) => fallback,
       ),
     );
   }

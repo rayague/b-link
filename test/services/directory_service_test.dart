@@ -33,7 +33,7 @@ void main() {
           'uid': uid,
           'birthDayKey': dayKey,
           'isPublic': true,
-          if (country != null) 'countryCode': country,
+          'countryCode': ?country,
         });
 
     Future<List<String>> uids(DirectoryPeriod period, {String? country}) async {

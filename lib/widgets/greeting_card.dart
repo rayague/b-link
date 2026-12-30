@@ -1,15 +1,10 @@
-import 'dart:io';
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../l10n/app_localizations.dart';
+import '../utils/card_mood.dart';
+import '../utils/share_image.dart';
 
-/// Ambiance visuelle d'une carte de vœux.
-enum CardMood { romantic, family, friends, classic }
+export '../utils/card_mood.dart';
 
 class _CardStyle {
   final List<Color> gradient;
@@ -34,27 +29,6 @@ const _styles = {
       [Color(0xFF2F3247), Color(0xFF4B4E64), Color(0xFF6B6E86)],
       Color(0xFFF2DFA6), Color(0xFFF4F1E8), '✨'),
 };
-
-/// Ambiance par défaut selon la relation (codes de utils/relations.dart).
-CardMood cardMoodFor(String relation) {
-  switch (relation.toUpperCase()) {
-    case 'HUSBAND':
-    case 'WIFE':
-    case 'BOYFRIEND':
-    case 'GIRLFRIEND':
-      return CardMood.romantic;
-    case 'FRIEND':
-    case 'BESTFRIEND':
-    case 'NEIGHBOR':
-    case 'COUSIN':
-      return CardMood.friends;
-    case '':
-    case 'DEFAULT':
-      return CardMood.classic;
-    default:
-      return CardMood.family;
-  }
-}
 
 /// Carte de vœux (format 4:5). Taille logique fixe : l'export multiplie la
 /// résolution (pixelRatio) pour obtenir une image nette.
@@ -198,17 +172,9 @@ class _GreetingCardDialogState extends State<_GreetingCardDialog> {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
     try {
-      final boundary = _boundaryKey.currentContext!.findRenderObject()
-          as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 3); // 1080 x 1350
-      final png = await image.toByteData(format: ui.ImageByteFormat.png);
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/b-link-carte.png');
-      await file.writeAsBytes(png!.buffer.asUint8List());
-      await SharePlus.instance.share(ShareParams(
-        files: [XFile(file.path, mimeType: 'image/png')],
-        text: widget.message,
-      ));
+      // 1080 x 1350
+      await shareWidgetImage(_boundaryKey,
+          fileName: 'b-link-carte.png', text: widget.message);
     } catch (e) {
       debugPrint('❌ Partage de la carte: $e');
       messenger.showSnackBar(
