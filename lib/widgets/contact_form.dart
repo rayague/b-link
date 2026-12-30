@@ -23,8 +23,12 @@ class ContactForm extends StatefulWidget {
   /// Reçoit le contact saisi (avec l'id et l'uuid de [initial]).
   final Future<void> Function(Contact draft) onSubmit;
 
+  /// Ajout rapide : le nom, la date et le lien, rien d'autre.
+  final bool compact;
+
   const ContactForm({
     super.key,
+    this.compact = false,
     this.initial,
     required this.submitLabel,
     required this.onSubmit,
@@ -137,6 +141,7 @@ class _ContactFormState extends State<ContactForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (!widget.compact) ...[
           Center(
             child: Stack(
               children: [
@@ -179,6 +184,7 @@ class _ContactFormState extends State<ContactForm> {
               ),
             ),
           const SizedBox(height: Space.l),
+          ],
           TextFormField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
@@ -212,6 +218,7 @@ class _ContactFormState extends State<ContactForm> {
           const SizedBox(height: Space.m),
           DropdownButtonFormField<String>(
             initialValue: _relation,
+            isExpanded: true,
             borderRadius: BorderRadius.circular(Radii.control),
             style: Theme.of(context).textTheme.bodyLarge,
             decoration: InputDecoration(
@@ -224,6 +231,7 @@ class _ContactFormState extends State<ContactForm> {
             ],
             onChanged: (v) => setState(() => _relation = v ?? _relation),
           ),
+          if (!widget.compact) ...[
           const SizedBox(height: Space.m),
           TextFormField(
             controller: _phone,
@@ -233,6 +241,7 @@ class _ContactFormState extends State<ContactForm> {
               prefixIcon: const Icon(Icons.phone_outlined),
             ),
           ),
+          ],
           const SizedBox(height: Space.xl),
           FilledButton(
             onPressed: _saving ? null : _submit,

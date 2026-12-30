@@ -4,4 +4,22 @@
     <string name="widget_description">Voir le prochain anniversaire sans ouvrir l\'app.</string>
     <string name="widget_preview_days">jours</string>
     <string name="widget_preview_detail">21 mars · 28 ans</string>
+    <!-- B-Link partout -->
+    <string name="add_to_blink">Ajouter à B-Link</string>
+    <string name="add_birthday">Ajouter un anniversaire</string>
+    <string name="shortcut_people">Mes proches</string>
+    <string name="shortcut_import">Importer le carnet</string>
+    <string name="spotter_label">B-Link : anniversaires dans les messages</string>
+    <string name="suggest_channel">Anniversaires repérés</string>
+    <string name="suggest_channel_desc">Propose d\'ajouter un anniversaire dont on vient de parler, ou celui d\'un nouveau contact</string>
+    <string name="suggest_date">🎂 Noter l\'anniversaire de %1$s, le %2$s ?</string>
+    <string name="suggest_ask">🎂 C\'est quand, l\'anniversaire de %1$s ?</string>
+    <string name="suggest_unknown_date">🎂 Un anniversaire le %1$s ?</string>
+    <string name="suggest_unknown">🎂 On parle d\'anniversaire ?</string>
+    <string name="suggest_message_body">« %1$s »\nAjoutez-le en un geste, B-Link s\'en souviendra.</string>
+    <string name="suggest_contact_body">Vous venez de l\'ajouter à vos contacts. Notez la date maintenant, B-Link s\'en souviendra chaque année.</string>
+    <string name="suggest_add">Ajouter</string>
+    <string name="suggest_no">Ne plus proposer</string>
+    <string name="suggest_many">👋 %1$d nouveaux contacts</string>
+    <string name="suggest_many_body">Lesquels voulez-vous fêter ? Choisissez-les en quelques secondes.</string>
 </resources>

@@ -50,7 +50,9 @@ class ContactProvider extends ChangeNotifier {
   bool get _online => _firebaseSync?.isUserAuthenticated ?? false;
 
   Future<void> loadContacts(
-      {String locale = 'fr', bool syncWithFirebase = true}) async {
+      {String locale = 'fr',
+      bool syncWithFirebase = true,
+      bool schedule = true}) async {
     _locale = locale;
     _loading = true;
     notifyListeners();
@@ -68,7 +70,7 @@ class ContactProvider extends ChangeNotifier {
     if (syncWithFirebase && _online) await _syncWithFirebase();
 
     // Les rappels sont programmés après l'affichage : ils ne bloquent pas l'UI.
-    await _scheduleAll();
+    if (schedule) await _scheduleAll();
   }
 
   /// L'app revient au premier plan : le jour a pu changer (« Demain » devient
@@ -76,6 +78,7 @@ class ContactProvider extends ChangeNotifier {
   Future<void> onResume({DateTime? now}) async {
     final at = now ?? DateTime.now();
     final day = DateUtils.dateOnly(at);
+    await _reloadIfChanged();
     if (day != _lastDay) {
       _lastDay = day;
       notifyListeners();
@@ -84,6 +87,21 @@ class ContactProvider extends ChangeNotifier {
     final last = _lastSync;
     if (_online && (last == null || at.difference(last).inMinutes >= 15)) {
       await _syncWithFirebase();
+    }
+  }
+
+  /// Une fiche a pu être ajoutée par la feuille d'ajout rapide, qui tourne à
+  /// part (quick_add_sheet.dart).
+  Future<void> _reloadIfChanged() async {
+    try {
+      final now = List<Contact>.from(await _db.getContacts());
+      String mark(List<Contact> l) =>
+          [for (final c in l) '${c.id}:${c.updatedAt}'].join(',');
+      if (mark(now) == mark(_contacts)) return;
+      _contacts = now;
+      notifyListeners();
+    } catch (_) {
+      // Base occupée : la prochaine lecture suffira.
     }
   }
 

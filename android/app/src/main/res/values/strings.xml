@@ -4,4 +4,22 @@
     <string name="widget_description">See whose birthday is next, without opening the app.</string>
     <string name="widget_preview_days">days</string>
     <string name="widget_preview_detail">March 21 · turns 28</string>
+    <!-- B-Link partout -->
+    <string name="add_to_blink">Add to B-Link</string>
+    <string name="add_birthday">Add a birthday</string>
+    <string name="shortcut_people">My people</string>
+    <string name="shortcut_import">Import contacts</string>
+    <string name="spotter_label">B-Link: birthdays in messages</string>
+    <string name="suggest_channel">Birthdays spotted</string>
+    <string name="suggest_channel_desc">Offers to add a birthday someone just mentioned, or a new contact\'s birthday</string>
+    <string name="suggest_date">🎂 Save %1$s\'s birthday on %2$s?</string>
+    <string name="suggest_ask">🎂 When is %1$s\'s birthday?</string>
+    <string name="suggest_unknown_date">🎂 A birthday on %1$s?</string>
+    <string name="suggest_unknown">🎂 Talking about a birthday?</string>
+    <string name="suggest_message_body">“%1$s”\nAdd it in one tap and B-Link will remember.</string>
+    <string name="suggest_contact_body">You just added them to your contacts. Save the date now and B-Link will remember it every year.</string>
+    <string name="suggest_add">Add</string>
+    <string name="suggest_no">Don\'t suggest again</string>
+    <string name="suggest_many">👋 %1$d new contacts</string>
+    <string name="suggest_many_body">Whose birthday do you want to celebrate? Pick them in seconds.</string>
 </resources>

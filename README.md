@@ -37,7 +37,8 @@ français et en anglais, thèmes clair et sombre.
 | **Souhaité / oublié** | Noté après chaque envoi ; les oublis des trois derniers jours restent rattrapables. |
 | **Idées cadeaux** | Notées au fil de l'année sur la fiche de chacun. |
 | **Import du carnet** | Les contacts qui ont un anniversaire sont cochés d'office ; une date se donne en un geste aux autres. |
-| **Messages** | 154 messages écrits à la main par langue, selon la relation (ami, mère, conjoint…), jamais deux fois le même tant qu'il en reste. |
+| **Messages** | Composés à partir de phrases écrites à la main, selon la relation (ami, mère, conjoint…), avec leurs émojis. L'ordre est mémorisé dans le compte : plus de 17 000 combinaisons par relation avant qu'un message revienne. |
+| **B-Link partout** (Android) | Un message reçu parle d'anniversaire, un contact est ajouté au carnet : B-Link propose de le noter en un geste. Aussi depuis un texte sélectionné ou partagé, les réglages rapides, l'icône et le widget. Désactivé par défaut ; tout est analysé sur le téléphone. |
 | **Envoi** | Message modifiable, directement sur **WhatsApp**, en copie, ou en **carte image** à partager. |
 | **Carnet du téléphone** | La fiche d'un contact s'enregistre dans les contacts du téléphone en un geste. |
 
@@ -71,9 +72,15 @@ français et en anglais, thèmes clair et sombre.
 |---|---|---|---|---|
 | <img src="Docs/screenshots/surprise_web_gift.jpg" width="150"> | <img src="Docs/screenshots/surprise_web_message.jpg" width="150"> | <img src="Docs/screenshots/surprise_web_sky.jpg" width="150"> | <img src="Docs/screenshots/surprise_web_cake.jpg" width="150"> | <img src="Docs/screenshots/surprise_web_party.jpg" width="150"> |
 
-| Composer une surprise | Choisir un avatar | Bienvenue |
-|---|---|---|
-| <img src="Docs/screenshots/surprise_light.png" width="180"> | <img src="Docs/screenshots/avatar_picker_light.png" width="180"> | <img src="Docs/screenshots/onboarding_light.png" width="180"> |
+**La présentation, un seul monde en 3D traversé du doigt, et B-Link partout :**
+
+| Rappels | Jumeaux | Messages | Partout dans le téléphone |
+|---|---|---|---|
+| <img src="Docs/screenshots/onboarding_light.jpg" width="170"> | <img src="Docs/screenshots/onboarding_globe.jpg" width="170"> | <img src="Docs/screenshots/onboarding_gift.jpg" width="170"> | <img src="Docs/screenshots/everywhere_light.jpg" width="170"> |
+
+| Composer une surprise | Choisir un avatar |
+|---|---|
+| <img src="Docs/screenshots/surprise_light.png" width="170"> | <img src="Docs/screenshots/avatar_picker_light.png" width="170"> |
 
 | Accueil (sombre) | Prochain anniversaire | Contacts | Profil |
 |---|---|---|---|
@@ -123,6 +130,7 @@ flutter build apk --release
 | Quoi | Commande |
 |---|---|
 | Analyse et tests de l'app | `flutter analyze` puis `flutter test` |
+| Code Android (dates et noms dans les messages, widget) | `cd android && ./gradlew :app:testDebugUnitTest` |
 | Cloud Functions | `cd functions && npm ci && npm test` |
 | Page surprise (sources dans `web/surprise`) | `cd web && npm ci && npm test && npm run build`, puis `node tools/check.mjs` (parcours complet dans Chrome) |
 | Règles Firestore et Storage (émulateur, JDK 21) | `cd test_rules && npm ci && npm test` |
@@ -181,6 +189,13 @@ jumeau » et « vœu reçu », recalcul de la constellation toutes les 6 heures.
 | `providers/` | État : profil, contacts, langue, thème, authentification. |
 | `l10n/` | Textes français et anglais. |
 
+Le code Android natif (`android/app/src/main/kotlin`) porte le widget et
+**B-Link partout** : lecture des messages (`BirthdayText`, `MessageSpotter`),
+nouveaux contacts (`NewContactWatcher`), feuille d'ajout (`QuickAddActivity`).
+
+Les images 3D de la présentation sont rendues depuis le monde de la page
+surprise : `cd web && node tools/onboarding.mjs`.
+
 ## Documentation
 
 - [Rappels en arrière-plan](Docs/BackgroundReminders.md)
@@ -190,8 +205,10 @@ jumeau » et « vœu reçu », recalcul de la constellation toutes les 6 heures.
 
 ## Crédits
 
-- Visages des avatars : [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
+- Visages des avatars et émojis 3D : [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
   de Microsoft, licence MIT ([texte](assets/avatars/LICENSE.txt)).
+- Globe de la présentation : [Natural Earth](https://www.naturalearthdata.com),
+  domaine public.
 - Page surprise : [three.js](https://threejs.org) (MIT) et
   [GSAP](https://gsap.com) (licence standard gratuite) ; police
   [Young Serif](https://github.com/noirblancrouge/YoungSerif) (OFL).

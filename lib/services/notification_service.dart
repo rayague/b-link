@@ -461,8 +461,8 @@ class NotificationService {
 
   /// Redemande l'autorisation (Android 13+, iOS). Renvoie l'état obtenu.
   Future<bool?> requestPermission() async {
-    if (!_initialized) await init();
     try {
+      if (!_initialized) await init();
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       if (android != null) return await android.requestNotificationsPermission();

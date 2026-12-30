@@ -145,6 +145,13 @@ class BirthdayWidget : AppWidgetProvider() {
                     )
                 )
             }
+            views.setOnClickPendingIntent(
+                R.id.widget_add,
+                PendingIntent.getActivity(
+                    context, 2, QuickAddActivity.intent(context),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
             manager.updateAppWidget(id, views)
         }
 

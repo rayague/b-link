@@ -76,6 +76,7 @@ flutter:
     - assets/messages_fr.txt
     - assets/icon/app_icon.png
     - assets/avatars/
+    - assets/emoji/
     - assets/surprise/
 
 # Icône de l'app, générée depuis le logo (assets/logoApp.jpg recadré sur le

@@ -32,6 +32,9 @@ import 'screens/import_contacts_screen.dart';
 import 'screens/my_day_screen.dart';
 import 'screens/wishes_screen.dart';
 import 'screens/constellation_screen.dart';
+import 'screens/presence_screen.dart';
+import 'screens/quick_add_sheet.dart';
+import 'services/presence_service.dart';
 import 'providers/profile_provider.dart';
 import 'services/background_sync.dart';
 import 'widgets/consent_dialog.dart';
@@ -56,6 +59,11 @@ void main() async {
 
   runApp(const RootApp());
 }
+
+/// Ajout rapide : une feuille posée par-dessus l'app en cours, dans son
+/// propre moteur (QuickAddActivity.kt).
+@pragma('vm:entry-point')
+void quickAdd() => runQuickAdd();
 
 class RootApp extends StatelessWidget {
   const RootApp({super.key});
@@ -123,6 +131,7 @@ class _App extends StatelessWidget {
         MyDayScreen.routeName: (_) => const MyDayScreen(),
         WishesScreen.routeName: (_) => const WishesScreen(),
         ConstellationScreen.routeName: (_) => const ConstellationScreen(),
+        PresenceScreen.routeName: (_) => const PresenceScreen(),
       },
     );
   }
@@ -222,6 +231,9 @@ class _EntryPointStatefulState extends State<EntryPointStateful>
     if (launchId != null) _openContact(launchId);
     final launchRoute = notifications.takeLaunchRoute();
     if (launchRoute != null) _openRoute(launchRoute);
+
+    // Raccourcis de l'icône et suggestions natives.
+    await PresenceService().listenRoutes(_openRoute);
 
     // Notifications push "nouveau jumeau d'anniversaire".
     final messaging = MessagingService();

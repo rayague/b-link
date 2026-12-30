@@ -27,3 +27,13 @@ const _titles = {
   'mum', 'dad', 'mother', 'father', 'brother', 'sister', 'mrs', 'ms', 'miss',
   'doctor', 'pastor', 'sir', 'big', 'little', 'the',
 };
+
+/// « de Léa », mais « d'Awa » : remplace {name} dans un texte français ou
+/// anglais en respectant l'élision.
+String withName(String text, String name) {
+  final vowel = RegExp('^[aeiouàâäéèêëîïôöùûüœæ]', caseSensitive: false);
+  if (vowel.hasMatch(name.trim())) {
+    text = text.replaceAll(RegExp(r'\bde \{name\}'), "d'{name}");
+  }
+  return text.replaceAll('{name}', name);
+}

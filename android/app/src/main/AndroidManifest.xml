@@ -34,7 +34,76 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Appui long sur l'icône de l'app. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+        <!-- Ajout rapide : une feuille transparente posée par-dessus l'app en
+             cours (texte sélectionné, partage, suggestion, raccourci). -->
+        <activity
+            android:name=".QuickAddActivity"
+            android:exported="true"
+            android:label="@string/add_to_blink"
+            android:icon="@mipmap/ic_launcher"
+            android:theme="@style/QuickAddTheme"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/x-vcard" />
+                <data android:mimeType="text/vcard" />
+            </intent-filter>
+        </activity>
+        <!-- Anniversaires dans les messages : lancé par Android seulement si la
+             personne l'autorise dans les réglages du téléphone, et inactif
+             tant qu'elle ne l'a pas aussi activé dans B-Link. -->
+        <service
+            android:name=".MessageSpotter"
+            android:exported="false"
+            android:label="@string/spotter_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.default_filter_types"
+                android:value="conversations|alerting|silent" />
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="ongoing" />
+        </service>
+        <!-- Nouveaux contacts du carnet (réveillé quand il change). -->
+        <service
+            android:name=".NewContactWatcher"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".MuteReceiver" android:exported="false" />
+        <receiver android:name=".PresenceBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- Tuile des réglages rapides. -->
+        <service
+            android:name=".QuickAddTile"
+            android:exported="true"
+            android:icon="@drawable/ic_notification"
+            android:label="@string/add_birthday"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <!-- RGPD : Analytics désactivé tant que l'utilisateur n'a pas accepté
              (activé à la demande par AnalyticsService.setConsent). -->
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />

@@ -9,10 +9,12 @@ import '../providers/locale_provider.dart';
 import '../providers/profile_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/analytics_service.dart';
+import '../services/presence_service.dart';
 import '../services/messaging_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/account_actions.dart' as account;
 import '../utils/app_links.dart';
+import 'presence_screen.dart';
 import '../widgets/blocked_profiles_sheet.dart';
 import '../widgets/reminder_settings_section.dart';
 import '../widgets/ui/components.dart';
@@ -90,6 +92,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           SectionHeader(l10n.translate('remindersTitle')),
           const GlassCard(child: ReminderSettingsSection()),
+          // B-Link partout dans le téléphone (Android).
+          if (PresenceService.supported) ...[
+            const SizedBox(height: Space.xl),
+            GlassCard(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: Space.m, vertical: Space.s),
+              child: ActionRow(
+                icon: Icons.auto_awesome_rounded,
+                title: l10n.translate('presenceTitle'),
+                subtitle: l10n.translate('presenceHeadline'),
+                tone: Tone.accent,
+                onTap: () =>
+                    Navigator.of(context).pushNamed(PresenceScreen.routeName),
+              ),
+            ),
+          ],
           SectionHeader(l10n.translate('privacyAndSafety')),
           GlassCard(
             padding: const EdgeInsets.symmetric(
