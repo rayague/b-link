@@ -92,7 +92,7 @@ Captures générées par le banc de tests, avec des données d'exemple.
 | Application Android | ✅ Compile en release, connexion Google configurée (clé de développement) |
 | Règles Firestore et Storage, index | ✅ Déployés · ⏳ mise à jour « filtre par continent » à déployer avant la nouvelle version |
 | Cloud Functions (9) | ✅ Déployées, nettoyage automatique des images activé |
-| Site (accueil, **surprises**, confidentialité, suppression de compte) | ⏳ Pas encore en ligne : nom de l'éditeur et adresse de contact à fournir. Les liens de l'app en dépendent |
+| Site (accueil, **surprises**, confidentialité, suppression de compte) | ✅ En ligne : <https://b-link-3b2d5.web.app>. Reste à indiquer le nom de l'éditeur et une adresse de contact |
 | Clé de publication Android | ⏳ À créer, puis ses empreintes à ajouter dans Firebase |
 | Google Play | ⏳ Ajouter l'empreinte de la clé de signature Google Play dans Firebase |
 | iOS | ⏳ Mac requis, `GoogleService-Info.plist`, connexion Apple (exigée par l'App Store), clé APNs |

@@ -1,10 +1,10 @@
 // Parcours complet de la page construite, comme une vraie personne :
-// ouvrir, défiler, souffler, relire, rejouer. node tools/check.mjs
+// ouvrir, défiler, souffler, relire, rejouer. node tools/check.mjs [https://site en ligne]
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict'; import puppeteer from 'puppeteer-core';
 const root = path.resolve(import.meta.dirname, '../../hosting'), headers = JSON.parse(fs.readFileSync(path.join(root, '../firebase.json'))).hosting.headers.find((x) => x.source === '/s').headers;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
 const server = http.createServer((q, r) => { const p = q.url.split('?')[0], f = path.join(root, p === '/s' ? 's.html' : p); if (p === '/s') headers.forEach((x) => r.setHeader(x.key, x.value)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', types[path.extname(f)] || 'text/plain'); r.end(fs.readFileSync(f)); }).listen(0);
-const base = `http://127.0.0.1:${server.address().port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const base = process.argv[2] || `http://127.0.0.1:${server.address().port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const url = (o) => `${base}/s#${Buffer.from(JSON.stringify(o)).toString('base64url')}`;
 const b = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [], outside = [];
