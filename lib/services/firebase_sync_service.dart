@@ -1,18 +1,61 @@
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../utils/avatar.dart';
 import '../models/contact.dart';
 import '../models/user_profile.dart';
-import 'db_helper.dart';
+import 'message_turns.dart';
 
-/// Service de synchronisation complète avec Firebase
-/// Gère: Profils utilisateurs, Contacts, Statistiques globales
-class FirebaseSyncService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final DBHelper _db;
+/// Contacts lus sur le serveur : les fiches, et la date de suppression de
+/// celles qui ont été effacées depuis un autre appareil.
+class RemoteContacts {
+  final List<Contact> contacts;
+  final Map<String, int> deleted;
+  const RemoteContacts(this.contacts, this.deleted);
 
-  FirebaseSyncService(this._db);
+  /// [docs] : identifiant du document -> données.
+  factory RemoteContacts.parse(Map<String, Map<String, dynamic>> docs) {
+    final contacts = <Contact>[];
+    final deleted = <String, int>{};
+    docs.forEach((uuid, data) {
+      if (data['deleted'] == true) {
+        deleted[uuid] = (data['updatedAt'] as num?)?.toInt() ?? 0;
+        return;
+      }
+      try {
+        contacts.add(Contact.fromMap({
+          ...data,
+          'id': null, // l'ID local est propre à chaque appareil
+          // Une photo est un fichier d'un autre appareil ; un avatar, un code.
+          'imageUri': Avatar.isContactImage(data['imageUri']?.toString())
+              ? data['imageUri']
+              : null,
+          'uuid': uuid,
+        }));
+      } catch (e) {
+        // Une fiche illisible ne doit pas bloquer toutes les autres.
+        debugPrint('⚠️ Fiche ignorée ($uuid): $e');
+      }
+    });
+    return RemoteContacts(contacts, deleted);
+  }
+}
+
+/// Accès Firestore : profil (privé + projection publique), contacts,
+/// statistiques. Le SDK Firestore gère lui-même le cache hors ligne et la
+/// file d'écriture : aucune file de synchronisation maison n'est nécessaire.
+class FirebaseSyncService implements MessageTurnsRemote {
+  // Paresseux : construire le service (et les providers qui l'utilisent)
+  // ne touche pas Firebase, ce qui permet de les tester sans émulateur.
+  late final FirebaseFirestore _firestore =
+      _givenFirestore ?? FirebaseFirestore.instance;
+  late final FirebaseAuth _auth = _givenAuth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore? _givenFirestore;
+  final FirebaseAuth? _givenAuth;
+  FirebaseSyncService({FirebaseFirestore? firestore, FirebaseAuth? auth})
+      : _givenFirestore = firestore,
+        _givenAuth = auth;
 
   /// Obtenir l'ID utilisateur actuel
   String? get _userId => _auth.currentUser?.uid;
@@ -24,24 +67,31 @@ class FirebaseSyncService {
 
   /// Sauvegarder le profil utilisateur dans Firebase
   Future<void> saveUserProfile(UserProfile profile) async {
-    if (_userId == null) {
+    final uid = _userId;
+    if (uid == null) {
       debugPrint('⚠️ Impossible de sauvegarder: utilisateur non connecté');
       return;
     }
 
     try {
+      profile.uid ??= uid;
+      profile.birthDayKey = UserProfile.dayKeyOf(profile.birthDate);
       final data = profile.toJson();
-      data['userId'] = _userId;
+      data['userId'] = uid;
       data['lastUpdated'] = FieldValue.serverTimestamp();
       data['email'] = _auth.currentUser?.email;
 
-      await _firestore
-          .collection('users')
-          .doc(_userId)
-          .set(data, SetOptions(merge: true));
+      final hidden = await isHiddenByModeration();
+      if (_userId != uid) return; // déconnecté entre-temps
+      // Profil privé + projection publique écrits ensemble (atomique).
+      final batch = _firestore.batch();
+      batch.set(_firestore.collection('users').doc(uid), data,
+          SetOptions(merge: true));
+      _writePublicProfile(batch, uid, profile, hiddenByModeration: hidden);
+      await batch.commit();
 
-      // Mettre à jour les statistiques globales
-      await _updateGlobalStats();
+      // Les statistiques globales sont maintenues côté serveur (Cloud Function
+      // `onUserCreated`) ; le client n'écrit plus dans `app_stats`.
 
       debugPrint('✅ Profil sauvegardé dans Firebase');
     } catch (e) {
@@ -50,8 +100,61 @@ class FirebaseSyncService {
     }
   }
 
-  /// Récupérer le profil utilisateur depuis Firebase
-  Future<UserProfile?> getUserProfile() async {
+  /// Le profil a-t-il été masqué de l'annuaire par la modération
+  /// (moderation/{uid}, écrit par le serveur ou un admin) ? En cas d'erreur
+  /// de lecture, on considère que non : les règles refuseront de toute façon
+  /// une republication interdite.
+  Future<bool> isHiddenByModeration() async {
+    if (_userId == null) return false;
+    try {
+      // Limité : l'enregistrement du profil attend cette réponse, et rien
+      // n'est mis en file par Firestore tant qu'elle n'est pas arrivée.
+      final doc = await _firestore
+          .collection('moderation')
+          .doc(_userId)
+          .get()
+          .timeout(const Duration(seconds: 4));
+      return doc.exists && doc.data()?['hidden'] == true;
+    } catch (e) {
+      debugPrint('⚠️ Lecture modération: $e');
+      return false;
+    }
+  }
+
+  /// Seule la collection `public_profiles` est lisible par les autres
+  /// utilisateurs. `set` sans merge : un champ décoché disparaît vraiment.
+  /// Un profil masqué par la modération n'est jamais republié (les règles
+  /// refuseraient tout le batch, y compris le profil privé).
+  void _writePublicProfile(WriteBatch batch, String uid, UserProfile profile,
+      {required bool hiddenByModeration}) {
+    final ref = _firestore.collection('public_profiles').doc(uid);
+    if (profile.shouldBePublished && !hiddenByModeration) {
+      batch.set(ref, {
+        ...profile.toPublicJson(),
+        'uid': uid,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } else {
+      batch.delete(ref);
+    }
+  }
+
+  /// (Re)publie la projection publique, par ex. pour les profils créés avant
+  /// l'introduction de `public_profiles`.
+  Future<void> publishPublicProfile(UserProfile profile) async {
+    final uid = _userId;
+    if (uid == null || (profile.uid ?? uid) != uid) return;
+    final hidden = await isHiddenByModeration();
+    if (hidden || _userId != uid) return; // rien à republier
+    final batch = _firestore.batch();
+    _writePublicProfile(batch, uid, profile, hiddenByModeration: false);
+    await batch.commit();
+  }
+
+  /// Récupérer le profil utilisateur depuis Firebase.
+  /// Avec [rethrowErrors], une erreur réseau/permission est propagée au lieu
+  /// d'être confondue avec "aucun profil".
+  Future<UserProfile?> getUserProfile({bool rethrowErrors = false}) async {
     if (_userId == null) {
       debugPrint('⚠️ Impossible de récupérer: utilisateur non connecté');
       return null;
@@ -70,301 +173,104 @@ class FirebaseSyncService {
       return UserProfile.fromJson(data);
     } catch (e) {
       debugPrint('❌ Erreur récupération profil: $e');
+      if (rethrowErrors) rethrow;
       return null;
     }
   }
 
-  /// Écouter les changements du profil en temps réel
-  Stream<UserProfile?> watchUserProfile() {
-    if (_userId == null) {
-      return Stream.value(null);
-    }
+  // ==================== MESSAGES DÉJÀ PROPOSÉS ====================
 
-    return _firestore.collection('users').doc(_userId).snapshots().map((doc) {
-      if (!doc.exists) return null;
-      return UserProfile.fromJson(doc.data()!);
-    });
+  @override
+  String? get account => _userId;
+
+  @override
+  Future<Map<String, int>> load() async {
+    if (_userId == null) return const {};
+    final doc = await _firestore.collection('users').doc(_userId).get();
+    final turns = doc.data()?['messageTurns'];
+    return {
+      if (turns is Map)
+        for (final e in turns.entries)
+          if (e.value is num) '${e.key}': (e.value as num).toInt(),
+    };
+  }
+
+  @override
+  Future<void> save(Map<String, int> turns) async {
+    if (_userId == null) return;
+    await _firestore
+        .collection('users')
+        .doc(_userId)
+        .set({'messageTurns': turns}, SetOptions(merge: true));
   }
 
   // ==================== CONTACTS ====================
 
-  /// Sauvegarder un contact dans Firebase
+  CollectionReference<Map<String, dynamic>> get _contacts => _firestore
+      .collection('users')
+      .doc(_userId)
+      .collection('contacts');
+
+  /// Sauvegarder un contact dans Firebase. L'ID du document est l'UUID du
+  /// contact, stable entre appareils (l'ID SQLite local ne l'est pas).
   Future<void> saveContact(Contact contact) async {
     if (_userId == null) return;
+    if (contact.uuid == null) {
+      debugPrint('⚠️ Contact sans UUID, non synchronisé');
+      return;
+    }
 
     try {
-      final data = contact.toJson();
+      final data = contact.toJson()..remove('id'); // l'ID local reste local
+      // La photo est un fichier de cet appareil : son chemin n'a aucun sens
+      // ailleurs (et les anciennes versions l'envoyaient : on l'efface). Un
+      // avatar n'est qu'un code : il suit le compte.
+      if (!Avatar.isContactImage(contact.imageUri)) {
+        data['imageUri'] = FieldValue.delete();
+      }
+      // Modifié ici après avoir été supprimé ailleurs : il revient.
+      data['deleted'] = FieldValue.delete();
       data['userId'] = _userId;
       data['lastUpdated'] = FieldValue.serverTimestamp();
-
-      final contactId = contact.id?.toString() ??
-          DateTime.now().millisecondsSinceEpoch.toString();
-
-      await _firestore
-          .collection('users')
-          .doc(_userId)
-          .collection('contacts')
-          .doc(contactId)
-          .set(data, SetOptions(merge: true));
-
-      debugPrint('✅ Contact "${contact.name}" sauvegardé dans Firebase');
+      await _contacts.doc(contact.uuid).set(data, SetOptions(merge: true));
     } catch (e) {
       debugPrint('❌ Erreur sauvegarde contact: $e');
     }
   }
 
-  /// Sauvegarder tous les contacts dans Firebase
-  Future<void> saveAllContacts(List<Contact> contacts) async {
-    if (_userId == null) return;
-
-    try {
-      final batch = _firestore.batch();
-
-      for (final contact in contacts) {
-        final data = contact.toJson();
-        data['userId'] = _userId;
-        data['lastUpdated'] = FieldValue.serverTimestamp();
-
-        final contactId = contact.id?.toString() ??
-            DateTime.now().millisecondsSinceEpoch.toString();
-        final ref = _firestore
-            .collection('users')
-            .doc(_userId)
-            .collection('contacts')
-            .doc(contactId);
-
-        batch.set(ref, data, SetOptions(merge: true));
-      }
-
-      await batch.commit();
-      debugPrint('✅ ${contacts.length} contacts sauvegardés dans Firebase');
-    } catch (e) {
-      debugPrint('❌ Erreur sauvegarde batch contacts: $e');
-    }
+  /// Contacts du compte, tels que le serveur les connaît.
+  ///
+  /// Renvoie null si le serveur n'a pas répondu (hors ligne) : une réponse
+  /// du seul cache peut être vide ou ancienne, et la fusion renverrait alors
+  /// des fiches périmées ou supprimées. Les erreurs sont propagées.
+  Future<RemoteContacts?> getAllContacts() async {
+    if (_userId == null) return null;
+    final snapshot = await _contacts.get();
+    if (snapshot.metadata.isFromCache) return null;
+    return RemoteContacts.parse({
+      for (final doc in snapshot.docs) doc.id: doc.data(),
+    });
   }
 
-  /// Récupérer tous les contacts depuis Firebase
-  Future<List<Contact>> getAllContacts() async {
-    if (_userId == null) return [];
-
-    try {
-      final snapshot = await _firestore
-          .collection('users')
-          .doc(_userId)
-          .collection('contacts')
-          .get();
-
-      final contacts = snapshot.docs.map((doc) {
-        final data = doc.data();
-        // Utiliser l'ID du document comme ID du contact
-        data['id'] = int.tryParse(doc.id);
-        return Contact.fromJson(data);
-      }).toList();
-
-      debugPrint('✅ ${contacts.length} contacts récupérés depuis Firebase');
-      return contacts;
-    } catch (e) {
-      debugPrint('❌ Erreur récupération contacts: $e');
-      return [];
-    }
-  }
-
-  /// Supprimer un contact de Firebase
-  Future<void> deleteContact(int contactId) async {
+  /// Supprime un contact : le document est vidé et marqué « supprimé », pour
+  /// que les autres appareils du compte le retirent aussi (un document
+  /// simplement absent serait renvoyé par eux).
+  Future<void> deleteContact(String uuid) async {
     if (_userId == null) return;
-
     try {
-      await _firestore
-          .collection('users')
-          .doc(_userId)
-          .collection('contacts')
-          .doc(contactId.toString())
-          .delete();
-
-      debugPrint('✅ Contact supprimé de Firebase');
+      await _contacts.doc(uuid).set({
+        'deleted': true,
+        'updatedAt': DateTime.now().millisecondsSinceEpoch,
+        'lastUpdated': FieldValue.serverTimestamp(),
+      });
     } catch (e) {
       debugPrint('❌ Erreur suppression contact: $e');
     }
   }
 
-  /// Écouter les changements des contacts en temps réel
-  Stream<List<Contact>> watchContacts() {
-    if (_userId == null) {
-      return Stream.value([]);
-    }
-
-    return _firestore
-        .collection('users')
-        .doc(_userId)
-        .collection('contacts')
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) {
-        final data = doc.data();
-        data['id'] = int.tryParse(doc.id);
-        return Contact.fromJson(data);
-      }).toList();
-    });
-  }
-
-  // ==================== SYNCHRONISATION COMPLÈTE ====================
-
-  /// Synchronisation complète: Local → Firebase
-  Future<void> syncToFirebase({
-    UserProfile? profile,
-    List<Contact>? contacts,
-  }) async {
-    if (_userId == null) {
-      debugPrint('⚠️ Impossible de synchroniser: utilisateur non connecté');
-      return;
-    }
-
-    debugPrint('🔄 Début synchronisation vers Firebase...');
-
-    try {
-      // Sauvegarder le profil
-      if (profile != null) {
-        await saveUserProfile(profile);
-      }
-
-      // Sauvegarder les contacts
-      if (contacts != null && contacts.isNotEmpty) {
-        await saveAllContacts(contacts);
-      }
-
-      debugPrint('✅ Synchronisation vers Firebase terminée');
-    } catch (e) {
-      debugPrint('❌ Erreur synchronisation: $e');
-      rethrow;
-    }
-  }
-
-  /// Synchronisation complète: Firebase → Local
-  /// Utilisé après réinstallation ou première connexion
-  Future<void> syncFromFirebase() async {
-    if (_userId == null) {
-      debugPrint('⚠️ Impossible de synchroniser: utilisateur non connecté');
-      return;
-    }
-
-    debugPrint('🔄 Début récupération depuis Firebase...');
-
-    try {
-      // Récupérer le profil
-      final profile = await getUserProfile();
-      if (profile != null) {
-        // Sauvegarder en local (à implémenter dans ProfileProvider)
-        debugPrint('📥 Profil récupéré: ${profile.name}');
-      }
-
-      // Récupérer les contacts
-      final contacts = await getAllContacts();
-      if (contacts.isNotEmpty) {
-        // Sauvegarder en local
-        for (final contact in contacts) {
-          await _db.insertContact(contact);
-        }
-        debugPrint(
-            '📥 ${contacts.length} contacts récupérés et sauvegardés localement');
-      }
-
-      debugPrint('✅ Synchronisation depuis Firebase terminée');
-    } catch (e) {
-      debugPrint('❌ Erreur récupération: $e');
-      rethrow;
-    }
-  }
-
-  /// Synchronisation bidirectionnelle intelligente
-  /// Compare local et Firebase, garde la version la plus récente
-  Future<void> smartSync({
-    required UserProfile? localProfile,
-    required List<Contact> localContacts,
-  }) async {
-    if (_userId == null) return;
-
-    debugPrint('🔄 Synchronisation intelligente...');
-
-    try {
-      // 1. Récupérer les données Firebase
-      final firebaseProfile = await getUserProfile();
-      final firebaseContacts = await getAllContacts();
-
-      // 2. Fusionner les profils (garder le plus récent)
-      if (localProfile != null) {
-        await saveUserProfile(localProfile);
-      } else if (firebaseProfile != null) {
-        // Sauvegarder le profil Firebase en local
-        debugPrint('📥 Profil Firebase récupéré');
-      }
-
-      // 3. Fusionner les contacts
-      final localContactIds = localContacts.map((c) => c.id).toSet();
-      final firebaseContactIds = firebaseContacts.map((c) => c.id).toSet();
-
-      // Contacts uniquement en local → envoyer à Firebase
-      final onlyLocal = localContacts
-          .where((c) => !firebaseContactIds.contains(c.id))
-          .toList();
-      if (onlyLocal.isNotEmpty) {
-        await saveAllContacts(onlyLocal);
-        debugPrint('📤 ${onlyLocal.length} contacts locaux envoyés à Firebase');
-      }
-
-      // Contacts uniquement sur Firebase → sauvegarder en local
-      final onlyFirebase = firebaseContacts
-          .where((c) => !localContactIds.contains(c.id))
-          .toList();
-      if (onlyFirebase.isNotEmpty) {
-        for (final contact in onlyFirebase) {
-          await _db.insertContact(contact);
-        }
-        debugPrint(
-            '📥 ${onlyFirebase.length} contacts Firebase sauvegardés localement');
-      }
-
-      debugPrint('✅ Synchronisation intelligente terminée');
-    } catch (e) {
-      debugPrint('❌ Erreur synchronisation intelligente: $e');
-    }
-  }
-
   // ==================== STATISTIQUES GLOBALES ====================
-
-  /// Mettre à jour les statistiques globales (nombre total d'utilisateurs, etc.)
-  Future<void> _updateGlobalStats() async {
-    try {
-      final statsRef = _firestore.collection('app_stats').doc('global');
-
-      await _firestore.runTransaction((transaction) async {
-        final snapshot = await transaction.get(statsRef);
-
-        if (!snapshot.exists) {
-          // Créer le document de stats
-          transaction.set(statsRef, {
-            'totalUsers': 1,
-            'lastUpdated': FieldValue.serverTimestamp(),
-          });
-        } else {
-          // Incrémenter si nouvel utilisateur
-          final data = snapshot.data()!;
-          final currentUsers = data['totalUsers'] ?? 0;
-
-          // Vérifier si c'est un nouvel utilisateur
-          final userDoc =
-              await _firestore.collection('users').doc(_userId).get();
-          if (!userDoc.exists || !data.containsKey('userIds')) {
-            transaction.update(statsRef, {
-              'totalUsers': currentUsers + 1,
-              'lastUpdated': FieldValue.serverTimestamp(),
-            });
-          }
-        }
-      });
-    } catch (e) {
-      debugPrint('❌ Erreur mise à jour stats: $e');
-    }
-  }
+  // L'écriture de `app_stats` est réservée au serveur (Cloud Function
+  // `onUserCreated`). Le client ne fait que lire les statistiques.
 
   /// Récupérer les statistiques globales
   Future<Map<String, dynamic>> getGlobalStats() async {
@@ -398,44 +304,31 @@ class FirebaseSyncService {
     }
   }
 
-  /// Écouter les statistiques en temps réel
-  Stream<Map<String, dynamic>> watchGlobalStats() {
-    return _firestore
-        .collection('app_stats')
-        .doc('global')
-        .snapshots()
-        .map((doc) {
-      if (!doc.exists) return {'totalUsers': 0};
-      return doc.data()!;
-    });
-  }
-
   // ==================== NETTOYAGE ====================
 
-  /// Supprimer toutes les données de l'utilisateur
+  /// Supprimer toutes les données de l'utilisateur.
+  /// Propage les erreurs : la suppression de compte ne doit pas continuer si
+  /// les données n'ont pas été effacées.
   Future<void> deleteUserData() async {
     if (_userId == null) return;
+    final userRef = _firestore.collection('users').doc(_userId);
 
-    try {
-      // Supprimer tous les contacts
-      final contacts = await _firestore
-          .collection('users')
-          .doc(_userId)
-          .collection('contacts')
-          .get();
-
-      final batch = _firestore.batch();
-      for (final doc in contacts.docs) {
-        batch.delete(doc.reference);
+    // Sous-collections privées. Un batch Firestore est limité à 500
+    // opérations : on découpe.
+    for (final sub in ['contacts', 'blocks', 'devices']) {
+      final docs = (await userRef.collection(sub).get()).docs;
+      const chunkSize = 400;
+      for (var i = 0; i < docs.length; i += chunkSize) {
+        final batch = _firestore.batch();
+        for (final doc in docs.skip(i).take(chunkSize)) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
       }
-
-      // Supprimer le profil
-      batch.delete(_firestore.collection('users').doc(_userId));
-
-      await batch.commit();
-      debugPrint('✅ Données utilisateur supprimées de Firebase');
-    } catch (e) {
-      debugPrint('❌ Erreur suppression données: $e');
     }
+
+    await _firestore.collection('public_profiles').doc(_userId).delete();
+    await userRef.delete();
+    debugPrint('✅ Données utilisateur supprimées de Firebase');
   }
 }

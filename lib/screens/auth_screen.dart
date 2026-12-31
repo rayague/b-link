@@ -1,10 +1,20 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
-import '../l10n/app_localizations.dart';
-import '../services/analytics_service.dart';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../l10n/app_localizations.dart';
+import '../providers/auth_provider.dart';
+import '../services/analytics_service.dart';
+import '../theme/app_theme.dart';
+import '../utils/app_links.dart';
+import '../widgets/globe/linked_earth.dart';
+import '../widgets/ui/components.dart';
+import 'onboarding_screen.dart' show AppLogo;
+
+/// Connexion avec Google.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
 
@@ -12,495 +22,281 @@ class AuthScreen extends StatefulWidget {
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
-  bool _isLoading = false;
+class _AuthScreenState extends State<AuthScreen> {
+  bool _loading = false;
   String? _error;
-
-  late AnimationController _fadeController;
-  late AnimationController _floatController;
-  late AnimationController _pulseController;
-  late AnimationController _particleController;
 
   @override
   void initState() {
     super.initState();
-    AnalyticsService().logScreenView(
-      screenName: 'AuthScreen',
-      screenClass: 'AuthScreen',
-    );
-    _fadeController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
-      vsync: this,
-    )..forward();
-    _floatController = AnimationController(
-      duration: const Duration(milliseconds: 3000),
-      vsync: this,
-    )..repeat(reverse: true);
-    _pulseController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    )..repeat(reverse: true);
-    _particleController = AnimationController(
-      duration: const Duration(seconds: 10),
-      vsync: this,
-    )..repeat();
+    AnalyticsService().logScreenView(screenName: 'AuthScreen');
   }
 
-  @override
-  void dispose() {
-    _fadeController.dispose();
-    _floatController.dispose();
-    _pulseController.dispose();
-    _particleController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _signInWithGoogle() async {
+  Future<void> _signIn() async {
     setState(() {
-      _isLoading = true;
+      _loading = true;
       _error = null;
     });
-    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final auth = context.read<AuthProvider>();
     final ok = await auth.signInWithGoogle();
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pushReplacementNamed('/');
-    } else {
-      setState(() {
-        _isLoading = false;
-        _error = AppLocalizations.of(context).translate('signInCancelled');
-      });
+      return;
     }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final size = MediaQuery.of(context).size;
-    final loc = AppLocalizations.of(context);
-    return Scaffold(
-      body: AnimatedBuilder(
-        animation: _particleController,
-        builder: (context, _) {
-          return Stack(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDark
-                        ? [const Color(0xFF0D1117), const Color(0xFF161B22)]
-                        : [const Color(0xFFF8FAFF), const Color(0xFFEEF2FF)],
-                  ),
-                ),
-              ),
-              ..._buildOrbs(size, isDark),
-              ..._buildParticles(size),
-              SafeArea(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: FadeTransition(
-                      opacity: CurvedAnimation(
-                        parent: _fadeController,
-                        curve: Curves.easeOut,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(height: 40),
-                          _buildLogo(isDark),
-                          const SizedBox(height: 48),
-                          _buildWelcomeText(loc, isDark),
-                          const SizedBox(height: 48),
-                          _buildGoogleButton(loc, isDark),
-                          if (_error != null) ...[
-                            const SizedBox(height: 20),
-                            _buildError(isDark),
-                          ],
-                          const SizedBox(height: 32),
-                          _buildDisclaimer(loc, isDark),
-                          const SizedBox(height: 40),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  List<Widget> _buildOrbs(Size size, bool isDark) {
-    return [
-      AnimatedBuilder(
-        animation: _floatController,
-        builder: (context, _) {
-          final dy = math.sin(_floatController.value * math.pi) * 20;
-          return Positioned(
-            top: -80 + dy,
-            right: -60,
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFF6C5CE7).withValues(alpha: isDark ? 0.08 : 0.12),
-                    const Color(0xFF6C5CE7).withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-      AnimatedBuilder(
-        animation: _floatController,
-        builder: (context, _) {
-          final dy = math.cos(_floatController.value * math.pi) * 15;
-          return Positioned(
-            bottom: size.height * 0.1 + dy,
-            left: -70,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFF00B894).withValues(alpha: isDark ? 0.06 : 0.10),
-                    const Color(0xFF00B894).withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    ];
-  }
-
-  List<Widget> _buildParticles(Size size) {
-    final random = math.Random(99);
-    return List.generate(6, (i) {
-      final startX = random.nextDouble() * size.width;
-      final startY = random.nextDouble() * size.height;
-      final pSize = 2.5 + random.nextDouble() * 2.5;
-      return AnimatedBuilder(
-        animation: _particleController,
-        builder: (context, _) {
-          final t = (_particleController.value + i * 0.167) % 1.0;
-          final x = startX + math.sin(t * 2 * math.pi) * 25;
-          final y = startY - t * 60;
-          final opacity = (math.sin(t * math.pi) * 0.4).clamp(0.0, 1.0);
-          return Positioned(
-            left: x % size.width,
-            top: y % size.height,
-            child: Container(
-              width: pSize,
-              height: pSize,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF6C5CE7).withValues(alpha: opacity * 0.3),
-              ),
-            ),
-          );
-        },
-      );
+    setState(() {
+      _loading = false;
+      // Fenêtre Google fermée : rien à signaler.
+      _error = auth.lastSignInCancelled
+          ? null
+          : AppLocalizations.of(context).translate('signInFailed');
     });
   }
 
-  Widget _buildLogo(bool isDark) {
-    return AnimatedBuilder(
-      animation: _pulseController,
-      builder: (context, _) {
-        final s = 1.0 + _pulseController.value * 0.04;
-        return Transform.scale(
-          scale: s,
-          child: Column(
-            children: [
-              Container(
-                width: 110,
-                height: 110,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFFF6B6B), Color(0xFFEE5A24)],
-                  ),
-                  borderRadius: BorderRadius.circular(32),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFFF6B6B).withValues(alpha: 0.40),
-                      blurRadius: 30,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
-                ),
-                child: const Center(
-                  child: Text('\u{1F382}', style: TextStyle(fontSize: 55)),
-                ),
-              ),
-              const SizedBox(height: 20),
-              ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  colors: [Color(0xFFFF6B6B), Color(0xFFEE5A24)],
-                ).createShader(bounds),
-                child: const Text(
-                  'B-Link',
-                  style: TextStyle(
-                    fontSize: 38,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: -1,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildWelcomeText(AppLocalizations loc, bool isDark) {
-    return SlideTransition(
-      position: Tween<Offset>(
-        begin: const Offset(0, 0.2),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(
-        parent: _fadeController,
-        curve: const Interval(0.2, 0.7, curve: Curves.easeOutCubic),
-      )),
-      child: FadeTransition(
-        opacity: CurvedAnimation(
-          parent: _fadeController,
-          curve: const Interval(0.2, 0.7, curve: Curves.easeOut),
-        ),
-        child: Column(
-          children: [
-            Text(
-              loc.translate('welcomeBack'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white : const Color(0xFF1F2937),
-                height: 1.2,
-                letterSpacing: -0.5,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              loc.translate('signInSubtitle'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                color: isDark ? Colors.grey[400] : Colors.grey[500],
-                height: 1.5,
-              ),
-            ),
-          ],
+  @override
+  Widget build(BuildContext context) {
+    // Toujours la nuit ici, comme la présentation qui précède.
+    return Theme(
+      data: AppTheme.dark(),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.systemBars(Brightness.dark),
+        child: Scaffold(
+          backgroundColor: _night,
+          body: LayoutBuilder(builder: _page),
         ),
       ),
     );
   }
 
-  Widget _buildGoogleButton(AppLocalizations loc, bool isDark) {
-    return SlideTransition(
-      position: Tween<Offset>(
-        begin: const Offset(0, 0.3),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(
-        parent: _fadeController,
-        curve: const Interval(0.4, 0.9, curve: Curves.easeOutCubic),
-      )),
-      child: FadeTransition(
-        opacity: CurvedAnimation(
-          parent: _fadeController,
-          curve: const Interval(0.4, 0.9, curve: Curves.easeOut),
+  static const _night = Color(0xFF060918);
+
+  Widget _page(BuildContext context, BoxConstraints box) {
+    final l10n = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final pad = MediaQuery.paddingOf(context);
+    final top = pad.top + kToolbarHeight;
+    final radius = math.min(box.maxWidth * 0.58, box.maxHeight * 0.275);
+    final headline = t.headlineLarge?.copyWith(
+        color: Colors.white,
+        fontSize: 31,
+        height: 1.16,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.6);
+
+    return Stack(fit: StackFit.expand, children: [
+      LinkedEarth(
+        center: Offset(box.maxWidth / 2, top + radius),
+        radius: radius,
+      ),
+      // La Terre s'enfonce dans la nuit : les mots se lisent toujours.
+      IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                _night.withValues(alpha: 0),
+                _night.withValues(alpha: 0.86),
+                _night,
+              ],
+              stops: const [0.42, 0.63, 0.78],
+            ),
+          ),
         ),
-        child: SizedBox(
-          width: double.infinity,
-          height: 60,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              color: isDark ? const Color(0xFF1F2937) : Colors.white,
-              border: Border.all(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.10)
-                    : const Color(0xFFE5E7EB),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
+      ),
+      SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+                Space.page, pad.top, Space.page, pad.bottom + Space.l),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: kToolbarHeight),
+                  child: Row(children: [
+                    const AppLogo(size: 32),
+                    const SizedBox(width: Space.s),
+                    Expanded(
+                      child: Text('B-Link',
+                          style: t.titleMedium?.copyWith(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700)),
+                    ),
+                  ]),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Rise(
+                        delay: 250,
+                        child: Text(l10n.translate('authSomewhere'),
+                            textAlign: TextAlign.center,
+                            style: headline?.copyWith(
+                                color: Brand.goldSoft,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                      _Rise(
+                        delay: 400,
+                        child: Text(l10n.translate('authSameDay'),
+                            textAlign: TextAlign.center, style: headline),
+                      ),
+                      const SizedBox(height: Space.xxl),
+                      if (_error != null) ...[
+                        NoticeCard(
+                          icon: Icons.error_outline_rounded,
+                          text: _error!,
+                          tone: Tone.danger,
+                        ),
+                        const SizedBox(height: Space.m),
+                      ],
+                      _Rise(
+                        delay: 600,
+                        child: _GoogleButton(
+                            loading: _loading, onPressed: _signIn),
+                      ),
+                      const SizedBox(height: Space.s),
+                      _Rise(
+                        delay: 700,
+                        child: TextButton(
+                          onPressed: () => launchUrl(
+                              Uri.parse(AppLinks.privacy),
+                              mode: LaunchMode.externalApplication),
+                          child: Text(
+                            l10n.translate('authDisclaimer'),
+                            style: t.bodySmall
+                                ?.copyWith(color: const Color(0xB3FFFFFF)),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: _isLoading ? null : _signInWithGoogle,
-                borderRadius: BorderRadius.circular(18),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _isLoading
-                      ? const Center(
-                          child: SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
-                          ),
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _GoogleLogo(),
-                            const SizedBox(width: 14),
-                            Text(
-                              loc.translate('signInWithGoogle'),
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : const Color(0xFF374151),
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
-              ),
-            ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildError(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEF4444).withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: const Color(0xFFEF4444).withValues(alpha: 0.2),
-        ),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline_rounded,
-              color: Color(0xFFEF4444), size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              _error!,
-              style: TextStyle(
-                color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626),
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDisclaimer(AppLocalizations loc, bool isDark) {
-    return FadeTransition(
-      opacity: CurvedAnimation(
-        parent: _fadeController,
-        curve: const Interval(0.6, 1.0, curve: Curves.easeOut),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Text(
-          loc.translate('authDisclaimer'),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            color: isDark ? Colors.grey[600] : Colors.grey[400],
-            height: 1.5,
-          ),
-        ),
-      ),
-    );
+    ]);
   }
 }
 
-class _GoogleLogo extends StatelessWidget {
+/// Arrivée d'un élément : il monte et apparaît, une seule fois.
+class _Rise extends StatelessWidget {
+  final int delay;
+  final Widget child;
+  const _Rise({required this.delay, required this.child});
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 22,
-      height: 22,
-      child: CustomPaint(painter: _GoogleLogoPainter()),
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final total = delay + 650;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: total),
+      curve: Interval(delay / total, 1, curve: Curves.easeOutCubic),
+      builder: (context, v, child) => Opacity(
+        opacity: v,
+        child: Transform.translate(offset: Offset(0, 22 * (1 - v)), child: child),
+      ),
+      child: child,
     );
   }
 }
 
-class _GoogleLogoPainter extends CustomPainter {
+/// Bouton « Continuer avec Google » (fond blanc et logo, conformes aux
+/// consignes de Google, dans les deux thèmes).
+class _GoogleButton extends StatelessWidget {
+  final bool loading;
+  final VoidCallback onPressed;
+  const _GoogleButton({required this.loading, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return OutlinedButton(
+      onPressed: loading ? null : onPressed,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1F1F1F),
+        disabledBackgroundColor: Colors.white70,
+        minimumSize: const Size.fromHeight(56),
+        shape: const StadiumBorder(),
+        side: BorderSide.none,
+      ),
+      child: loading
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(
+                  strokeWidth: 2, color: Color(0xFF1F1F1F)))
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox.square(
+                    dimension: 20, child: CustomPaint(painter: _GoogleLogo())),
+                const SizedBox(width: Space.m),
+                Flexible(child: Text(l10n.translate('signInWithGoogle'))),
+              ],
+            ),
+    );
+  }
+}
+
+/// Logo « G » de Google, d'après le tracé officiel (évite une image).
+class _GoogleLogo extends CustomPainter {
+  const _GoogleLogo();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final double cx = w / 2;
-    final double cy = h / 2;
-    final double r = w * 0.45;
-    final bluePaint = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.18
-      ..strokeCap = StrokeCap.butt;
-    canvas.drawArc(
-      Rect.fromCircle(center: Offset(cx, cy), radius: r),
-      -0.5, 1.5, false, bluePaint,
-    );
-    final greenPaint = Paint()
-      ..color = const Color(0xFF34A853)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.18
-      ..strokeCap = StrokeCap.butt;
-    canvas.drawArc(
-      Rect.fromCircle(center: Offset(cx, cy), radius: r),
-      1.0, 1.2, false, greenPaint,
-    );
-    final yellowPaint = Paint()
-      ..color = const Color(0xFFFBBC05)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.18
-      ..strokeCap = StrokeCap.butt;
-    canvas.drawArc(
-      Rect.fromCircle(center: Offset(cx, cy), radius: r),
-      2.2, 1.0, false, yellowPaint,
-    );
-    final redPaint = Paint()
-      ..color = const Color(0xFFEA4335)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.18
-      ..strokeCap = StrokeCap.butt;
-    canvas.drawArc(
-      Rect.fromCircle(center: Offset(cx, cy), radius: r),
-      3.2, 1.1, false, redPaint,
-    );
-    final barPaint = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..style = PaintingStyle.fill;
-    canvas.drawRect(
-      Rect.fromLTWH(cx - w * 0.02, cy - h * 0.09, w * 0.50, h * 0.18),
-      barPaint,
-    );
+    canvas.scale(size.width / 48);
+    void fill(int color, Path p) =>
+        canvas.drawPath(p..close(), Paint()..color = Color(color));
+    fill(
+        0xFFEA4335,
+        Path()
+          ..moveTo(24, 9.5)
+          ..relativeCubicTo(3.54, 0, 6.71, 1.22, 9.21, 3.6)
+          ..relativeLineTo(6.85, -6.85)
+          ..cubicTo(35.9, 2.38, 30.47, 0, 24, 0)
+          ..cubicTo(14.62, 0, 6.51, 5.38, 2.56, 13.22)
+          ..relativeLineTo(7.98, 6.19)
+          ..cubicTo(12.43, 13.72, 17.74, 9.5, 24, 9.5));
+    fill(
+        0xFF4285F4,
+        Path()
+          ..moveTo(46.98, 24.55)
+          ..relativeCubicTo(0, -1.57, -.15, -3.09, -.38, -4.55)
+          ..lineTo(24, 20)
+          ..relativeLineTo(0, 9.02)
+          ..relativeLineTo(12.94, 0)
+          ..relativeCubicTo(-.58, 2.96, -2.26, 5.48, -4.78, 7.18)
+          ..relativeLineTo(7.73, 6)
+          ..relativeCubicTo(4.51, -4.18, 7.09, -10.36, 7.09, -17.65));
+    fill(
+        0xFFFBBC05,
+        Path()
+          ..moveTo(10.53, 28.59)
+          ..relativeCubicTo(-.48, -1.45, -.76, -2.99, -.76, -4.59)
+          ..relativeCubicTo(0, -1.6, .27, -3.14, .76, -4.59)
+          ..relativeLineTo(-7.98, -6.19)
+          ..cubicTo(.92, 16.46, 0, 20.12, 0, 24)
+          ..relativeCubicTo(0, 3.88, .92, 7.54, 2.56, 10.78));
+    fill(
+        0xFF34A853,
+        Path()
+          ..moveTo(24, 48)
+          ..relativeCubicTo(6.48, 0, 11.93, -2.13, 15.89, -5.81)
+          ..relativeLineTo(-7.73, -6)
+          ..relativeCubicTo(-2.15, 1.45, -4.92, 2.3, -8.16, 2.3)
+          ..relativeCubicTo(-6.26, 0, -11.57, -4.22, -13.47, -9.91)
+          ..relativeLineTo(-7.98, 6.19)
+          ..cubicTo(6.51, 42.62, 14.62, 48, 24, 48));
   }
 
   @override

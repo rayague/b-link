@@ -1,0 +1,333 @@
+# Birthday messages in English, as pieces the app puts together
+# (lib/services/message_composer.dart): never the same message twice.
+# Same format and same rules as messages_fr.txt (see there): the number of
+# opening, thanks, wish and closing lines must stay a different prime number.
+# New emoji? Then run: cd web && node tools/emoji.mjs
+
+# --- opening (29) ---
+opening|Happy birthday {name}! Even the sun got up a little earlier for you today. ☀️
+opening|{name}, today is your day! Happy birthday from the very bottom of my heart. 💖
+opening|Stop everything, {name}: the whole world owes you a smile today. Happy birthday! 🎉
+opening|Happy birthday {name}! Close your eyes for a second. Hear that? It's life, giving you a round of applause. 👏
+opening|Some dates slip away, and then there's yours. Happy birthday {name}! 🎂
+opening|{name}, a new year is starting, and it's a lucky one: it gets to be yours. Happy birthday! 🎁
+opening|Happy birthday {name}! Tonight, one more star is wearing your name. 🌟
+opening|Shh, listen closely, {name}: that's my whole heart singing you happy birthday. 🎶
+opening|Happy birthday {name}! May your candles be many and your worries tiny. 🕯️
+opening|Today the universe celebrates one of its best ideas: you. Happy birthday {name}! 🪐
+opening|{name}, this message ran all night to get here on time: happy birthday! 💌
+opening|Happy birthday {name}! Warn your cheeks, they'll be smiling all day long. 😄
+opening|It's official: nobody matters more than you today. Happy birthday {name}! 👑
+opening|Happy birthday {name}! They say the flowers opened wider this morning, and I know why. 🌸
+opening|{name}, the day you were born the world was given a present, and it never gave it back. Happy birthday! 💝
+opening|Happy birthday {name}! Here come balloons, sparks and all the love I could find. 🎈
+opening|One more trip around the sun, and you still outshine it. Happy birthday {name}! 🌞
+opening|{name}, if I could give you the moon, it would already be on your doorstep. Happy birthday! 🌙
+opening|Happy birthday {name}! Today cake doesn't count, and hugs count double. 🍰
+opening|Everybody up: it's {name}'s day! Happy birthday to you! 🥳
+opening|Happy birthday {name}! I looked for the perfect words, and mostly found a huge smile while thinking of you. 😊
+opening|The calendar put on its best clothes this morning. Happy birthday {name}! 🎀
+opening|{name}, this day has been waiting a whole year for you. Happy birthday, and enjoy every minute! ⏳
+opening|Happy birthday {name}! If joy had an address, it would be yours today. 🏡
+opening|Blow hard, {name}, and make a huge wish: everything is allowed. Happy birthday! 🌬️
+opening|Happy birthday {name}! I'm sending you fireworks, the heart-shaped kind. 🎆
+opening|I thought of you before coffee this morning, and that says it all. Happy birthday {name}! ☕
+opening|{name}, a rainbow just went by, and it was looking for you. Happy birthday! 🌈
+opening|Happy birthday {name}! Another year of making life lovelier around you. 🌻
+
+# --- thanks (23) ---
+thanks|Thank you for existing, plain and simple, and for doing it so beautifully. 🌷
+thanks|Thank you for all those little things you do that add up to one great light. 🏮
+thanks|You have a rare gift for making ordinary days unforgettable. ✨
+thanks|Around you, even grey days remember how to smile. ☔
+thanks|Thank you for your laugh: I'd know it anywhere, and it mends me every time. 😂
+thanks|You may not know it, but a single sentence of yours has already saved my day. 💬
+thanks|Some people pass through, and then there's you, who stays in the heart. ❤️
+thanks|Thank you for your patience, your gentleness and the way you spot beauty everywhere. 🦋
+thanks|With you, even silence feels comfortable. 🤍
+thanks|You give without counting, so today it's your turn to receive. 🤲
+thanks|Thank you for every time you were there before anyone had to ask. 🤝
+thanks|You deserve a world heritage listing, in the tenderness category. 🏆
+thanks|You're one of those lights we notice from far away and warm up to from close by. 🔥
+thanks|Thank you for planting so many good memories: they're still in bloom. 🌼
+thanks|There's enough in your eyes to relight every star that ever went out. 🌠
+thanks|You make people better, and you don't even brag about it. 😇
+thanks|Thank you for the giggles, the ones that hurt for a minute and heal for weeks. 🤣
+thanks|Your kindness travels much further than you think. 🕊️
+thanks|If we could bottle your good mood, there would be no more sad Mondays. 🍾
+thanks|Thank you for staying you, completely you, in a world that keeps changing. 💎
+thanks|You're living proof that a heart can be huge and still keep its feet on the ground. 🌍
+thanks|Every memory with you is a photo I keep somewhere warm. 📸
+thanks|Thank you for your quiet strength, the kind that reassures without a sound. ⛰️
+
+# --- wish (31) ---
+wish|May this year bring you as much sweetness as you give away. 🍯
+wish|I wish you light mornings, evenings full of laughter and dreams that are done waiting. 🌅
+wish|May every door you push open onto something beautiful. 🚪
+wish|I wish you a love that feels safe, solid health and surprises that take your breath away. 💫
+wish|May your tears be happy ones and your doubts just passing through. 🥹
+wish|May luck follow you everywhere, like a stubborn little cat. 🐱
+wish|I wish you a dance at least once a week, even without music. 💃
+wish|May your plans grow like flowers after the rain. 🌱
+wish|I wish you the sea, or whatever does the same thing to your heart. 🌊
+wish|May this be the year you finally dare what your heart keeps whispering. 🚀
+wish|May peace move in with you and forget to leave. 🌿
+wish|I wish you twelve months of good news, with dessert every time. 🧁
+wish|May your nights be soft and your mornings full of plans. 😴
+wish|May life give you back a hundred times what you offer. 💐
+wish|I wish you friends who stay, journeys that change you and hugs that last. 🧳
+wish|May your path be lined with light, even on foggy days. 💡
+wish|May the coming year treat you like the wonder you are. 💜
+wish|I wish you laughter so loud the neighbours come asking for the recipe. 😆
+wish|May nothing ever put out the fire you carry inside. ❤️‍🔥
+wish|I wish you time: for yourself, for dreaming, for the people you love. ⏰
+wish|May your best pages still be unwritten, and the pen be in your hand. ✍️
+wish|May every season leave you a story to tell in twenty years. 🍂
+wish|I wish you dazzling victories, and small ones too, the kind you celebrate in pyjamas. 🏅
+wish|May your heart stay this big, and may nobody ever bruise it. 🫶
+wish|May happiness find you even when you're not looking. 🍀
+wish|I wish you a clear sky, and someone to watch it with. 🌌
+wish|May your childhood dreams and today's dreams finally hold hands. 🪁
+wish|May the gold of this day still shine in your eyes on the last night of the year. 🪙
+wish|I wish you the courage of great departures and the warmth of happy returns. ⛵
+wish|May this year whisper to you every morning: you are exactly where you should be. 🌄
+wish|May everything you touch turn into something soft. 🧸
+
+# --- closing (19) ---
+closing|Sending you the biggest kiss. 😘
+closing|Have a magical day, you've earned it a thousand times over. 🪄
+closing|Save me a slice of cake, the biggest one! 😋
+closing|Here's to you, to life, and to everything waiting for you. 🥂
+closing|I'm thinking of you, today even more than usual. 💭
+closing|And please, don't change a thing. 💛
+closing|Let the party begin! 🎊
+closing|I'm sending a hug so long it will last until next year. 🤗
+closing|Smile, it's your day, and it's a gorgeous one. 😍
+closing|To you, to us, and to all the next ones! 🍻
+closing|You matter, far more than this message knows how to say. 💞
+closing|Go on, blow out your candles: the best is on its way. 🎇
+closing|A thousand kisses, and one more for the road. 💋
+closing|Take care of yourself, the world needs you. 🌎
+closing|With all my tenderness, today and every other day. 💗
+closing|Enjoy, laugh, dance, repeat. 🕺
+closing|I'm here, today, tomorrow and all the days after. 🫂
+closing|May this day be just like you: one of a kind and full of light. 🔆
+closing|End of the message, but not of the affection. 💕
+
+# --- Everyone ---
+default|Some people make life lovelier just by walking through it. You're one of them. 💫
+default|Time flies, but some lights never fade. Yours is one of those. 🕯️
+default|The world has been a little softer since you unpacked your bags in it. 🧳
+default|We celebrate you for what you do, but mostly for who you are. 💖
+default|Someone should tell you more often: you do people good. 🌿
+default|Some encounters are gifts. You're one, ribbon included. 🎁
+
+# --- Son ---
+son|My son, the day you were born my heart learned a new way to beat, and it never forgot. 💓
+son|You've grown, but I can still feel your tiny hand holding my finger with all its might. 👶
+son|My boy, watching you become the man you are is still my favourite journey. 🧭
+son|Wherever life takes you, there will always be a light left on for you here. 🏠
+son|You're the finest page of my story, and I love how you're writing the rest. 📖
+son|My champion, you can fall ten times: my arms will be there eleven. 💪
+son|Of all the jobs in the world, being your parent is the one I'd pick again with my eyes closed. 🥰
+
+# --- Daughter ---
+daughter|My daughter, the day you were born the sun rose twice: once in the sky, and once in my heart. 🌅
+daughter|You're my softest light, and proof that miracles sometimes come with dimples. 🥰
+daughter|My darling, I taught you to walk, and you're the one teaching me to fly. 🦋
+daughter|When you walk into a room, it feels like someone switched the world back on. 💡
+daughter|You could turn a hundred and still be my little girl. 🎀
+daughter|Strong, free, tender: I wouldn't have dared to dream you this beautiful. 👑
+daughter|If I could keep only one word from my whole life, it would be your name. 💗
+
+# --- Sister ---
+sister|My sister, we shared the secrets, the mischief and the giggles under the blanket. Sign me up for a hundred more years. 🤫
+sister|Nobody understands my silences better than you. 🤍
+sister|You're my first friend, and the only one who knows where all my terrible photos are hidden. 📸
+sister|We grew up in the same house, and my heart still keeps your room. 🏡
+sister|A sister is a piece of childhood you never lose. Thank you for being mine. 🧸
+sister|We can fight over a sweater, but I'd cross the whole earth for you. 🌍
+
+# --- Brother ---
+brother|My brother, we fought over the remote for years, but never over your place in my heart. 📺
+brother|You're my first accomplice, my first rival and my oldest treasure. 🏆
+brother|When everything shakes, I know I still have a rock, and it has your voice. ⛰️
+brother|We have the same memories and completely different versions. That's my favourite part. 😂
+brother|If I had to pick a teammate for life, I'd pick you all over again. ⚽
+brother|Years go by, and you're still the slightly crazy hero of my childhood. 🦸
+
+# --- Friend ---
+friend|Friendship is a country without borders, and you're its loveliest city. 🗺️
+friend|We don't choose our family, but my heart chooses you every single day. 💛
+friend|With you, a coffee can last four hours and still feel too short. ☕
+friend|You know my flaws, you laugh at them, and you come back anyway. That's the magic. 🪄
+friend|Some friendships make noise, and ours just does good. 🌿
+friend|If I ever need a lawyer, an accomplice or a pizza, I know who to call. 🍕
+friend|Our memories deserve a whole series, with one season just for the giggles. 🍿
+friend|Distance can do whatever it wants: you're still two heartbeats away. 💓
+friend|You're the song I play again when the day goes wrong. 🎧
+
+# --- Best friend ---
+bestfriend|You and me, that's a story even our grandchildren will find exaggerated. 🤣
+bestfriend|You hold the keys to my secrets, and I'll never change the lock. 🗝️
+bestfriend|If life is a movie, you're the best scene, the one we rewind. 🎬
+bestfriend|You can read my mind, and the craziest part is that you stay. 😅
+bestfriend|They say a soulmate is a lover. Mine is a friendship, and it has your name. 💞
+bestfriend|With you I've laughed until I cried and cried until I laughed. Only you can do that. 🥹
+bestfriend|Add up all our nonsense and you get a pretty wonderful treasure. 💎
+bestfriend|You could call me at three in the morning: I'd grumble, then I'd come. 🌙
+bestfriend|Of all my good decisions, keeping you close is still the best. 🥇
+
+# --- Neighbour ---
+neighbor|Some walls keep people apart, and some neighbours, like you, bring them together. 🏡
+neighbor|Knowing you live next door makes the whole street warmer. 🏘️
+neighbor|Thank you for the hellos, the helping hands and the plants you rescued over the holidays. 🪴
+neighbor|Thanks to you, this neighbourhood has a soul, and it smiles. 😊
+neighbor|If the music gets too loud tonight, I promise nobody will say a word. 🎶
+neighbor|I was promised a place to live, and I got a lovely friendship with it. 🗝️
+
+# --- Boyfriend ---
+boyfriend|My love, since you, even ordinary hours taste like a first date. 🌹
+boyfriend|I met you, and my heart said: oh, there you are at last. 💘
+boyfriend|Your arms are the place in the world where I breathe best. 🫂
+boyfriend|If I had to relive one minute forever, you'd be in it, with that exact smile. 😍
+boyfriend|I belong to you the way the sea belongs to the moon: every tide, and never tired of it. 🌊
+boyfriend|You took my hand, and the rest of the world lowered its voice. 🤝
+boyfriend|I love you in every tense: yesterday, tonight, and every tomorrow that will have us. 💞
+boyfriend|You're my loveliest coincidence, and I thank fate every morning. 🍀
+
+# --- Girlfriend ---
+girlfriend|My love, you came into my life the way light comes into a room in the morning. 🌅
+girlfriend|When you laugh I forget what I was saying, and I never complain. 😍
+girlfriend|I loved you before I found the words, and I'm still looking for them. 💌
+girlfriend|In the crowd of every street on earth, my heart would find you. 💘
+girlfriend|You're my first message in the morning and my last thought at night. 🌙
+girlfriend|Happiness had a thousand faces, then you arrived, and now it has only one. 🌹
+girlfriend|Your hand in mine, and there it is: I'm home. 🏡
+girlfriend|Even the stars take notes when you smile. 🌟
+
+# --- Husband ---
+husband|My husband, I said yes to you once, and I say it again every morning, in silence. 💍
+husband|By your side I learned that love is also a coffee already made and a hand on my back. ☕
+husband|The two of us are my favourite house, and you're its walls and its light. 🏠
+husband|I'd choose you again, in every life, on every platform of every station. 🚂
+husband|The years haven't worn a thing: when you come home, my heart still stands up. 💓
+husband|Thank you for being my calm and my adventure, in the same man. ⛵
+husband|You're my everyday love, and that's far rarer than the kind in the movies. 🎬
+husband|Growing old with you is the best idea we've ever had. 🌳
+
+# --- Wife ---
+wife|My wife, my luck, my shelter: I love you more than yesterday, and tomorrow is already ahead. 💍
+wife|I married you for life, and I already find it too short. ⏳
+wife|You turn a house into a home, and a Tuesday into a holiday. 🏡
+wife|When I look at you and you don't notice, I think how generous life has been to me. 🥰
+wife|You're the only person who makes the word forever feel too small. ♾️
+wife|After all these years, you still make me lose my train of thought. 😍
+wife|Your laugh is the music of our home, and I never want to turn it down. 🎶
+wife|We built a world for two, and you're the one who made it a garden. 🌷
+
+# --- Father ---
+father|Dad, you taught me to stand up, and you let go of the bike without ever letting go of my life. 🚲
+father|Your advice always lands five minutes before I realise you were right. 😄
+father|Dad, there's a bit of your hands in every one of my victories. 🙌
+father|You don't always say I love you, you ask if I've eaten. And I understood. 💙
+father|As a child I thought you were enormous. Now I know I wasn't even close. 🌳
+father|Dad, your voice on the phone, and everything is simple again. 📞
+father|You're the first hero I ever met, and the only one who also fixes shelves. 🛠️
+
+# --- Mother ---
+mother|Mom, before I knew the world I already knew your heart: I was listening to it from the inside. 💗
+mother|You watched over my nights, my sorrows and my dreams, and never sent the bill. 🌙
+mother|Mom, there's a scent in your kitchen that happiness has copied. 🍲
+mother|Everything good in me, I learned by watching you. 🌷
+mother|When the world gets too big I become a child again, and you're still there. 🫂
+mother|Mom, your hands have carried everything. Today, let us carry you a little. 💐
+mother|They say you only get one mom. True, and life gave me the loveliest. 👑
+
+# --- Aunt ---
+auntie|My dear auntie, you've always had a sweet in your bag and a secret at the corner of your lips. 🍬
+auntie|You're a mother's softness and a friend's mischief, in one great burst of laughter. 💜
+auntie|At your place we came for an hour and left at nightfall, hearts full. 🌙
+auntie|With you, this family has spice, sunshine and far too much food. 🍛
+auntie|Thank you for keeping our mischief to yourself: your discretion is worth gold. 🤫
+auntie|Auntie, you're part of my loveliest Sundays. 🌻
+
+# --- Uncle ---
+uncle|Uncle, your stories may be a little exaggerated, but I want every one of them. 😂
+uncle|You're the kind who walks in, and the party starts. 🎉
+uncle|Thank you for the serious advice, and even more for the kind that wasn't. 😎
+uncle|Family dinners without you are like a cake without candles. 🎂
+uncle|You showed me it's possible to grow up without losing your childlike heart. 🪁
+uncle|Behind your jokes there's an enormous heart, and we can all see it. 💙
+
+# --- Cousin ---
+cousin|Cousins share a tree, some summers and memories nobody would believe. 🌳
+cousin|Our childhood mischief deserves a museum, no parents allowed. 🤫
+cousin|We didn't grow up under the same roof, but under the same star. ⭐
+cousin|You're the best of family with the best of friendship. 💛
+cousin|All it takes is seeing each other, and we're ten years old again. 🎈
+cousin|At family gatherings, I first look for where you've put your chair. 🪑
+
+# --- Niece ---
+niece|My darling niece, you made this family softer the day you arrived. 🌸
+niece|Watching you grow is like watching a star learn to shine. 🌟
+niece|You can ask me for anything: advice, a hug, or ice cream before dinner. 🍦
+niece|Your laugh can stop arguments and start parties. 🥳
+niece|Dream big, my dear: I'm holding the ladder. 🪜
+niece|Keep that spark, it lights up far more people than you think. ✨
+
+# --- Nephew ---
+nephew|My nephew, you landed in this family like fireworks, and the party is still going. 🎆
+nephew|Watching you grow fills my heart with joy, even when you beat me at every game. 🎮
+nephew|You have an explorer's curiosity and a lucky child's smile. 🧭
+nephew|The day you need an ally, look behind you: I'm already there. 🤝
+nephew|Keep asking a thousand questions, that's how the world gets changed. 🌍
+nephew|You run fast, but take your time: the future is waiting for you, and it's smiling. 🚀
+
+# --- Grandson ---
+grand-son|My grandson, you're proof that a heart doesn't age: it gets bigger. 💓
+grand-son|When you walk through the door, my years sit down and my heart starts running. 🏃
+grand-son|You're the next part of the story, and the best chapter is beginning. 📖
+grand-son|There will always be a snack, a blanket and a listening ear for you here. 🍪
+grand-son|You have my eyes when you laugh, and that's my finest legacy. 🥹
+grand-son|Go far, my boy, and come back to tell us about it. ⛵
+
+# --- Granddaughter ---
+grand-daughter|My granddaughter, you put spring into all my seasons. 🌸
+grand-daughter|Your arms around my neck are worth every jewel on earth. 💎
+grand-daughter|I thought I had loved everything there was to love, and then you arrived. 💗
+grand-daughter|When you tell me about your day, time takes its shoes off and sits down with us. 🕰️
+grand-daughter|You're the extra smile life gave me. 🎁
+grand-daughter|Fly, my darling: there's always a nest for you at our house. 🐦
+
+# --- Grandfather ---
+grand-father|Grandpa, your stories took me further than any plane. ✈️
+grand-father|There's a whole century of courage and tenderness in your hands. 🤲
+grand-father|You taught me that patience is a strength, and that silence can be a hug. 🌳
+grand-father|Beside you, time finally walks at the right speed. 🕰️
+grand-father|You're the root, and if we stand tall, it's because of you. 🌿
+grand-father|Grandpa, save me a seat on the bench, right next to you. ☀️
+
+# --- Grandmother ---
+grand-mother|Grandma, your house smells of childhood, and so does your heart. 🍪
+grand-mother|You knitted this family stitch by stitch, with a love that never comes loose. 🧶
+grand-mother|All you have to do is say my name, and I'm five years old again. 🥹
+grand-mother|Your wrinkles are the paths all our laughter has walked. 😊
+grand-mother|Grandma, no star in the world has the recipe for your light. 🌟
+grand-mother|You gave us everything, even the last slice of cake. 🍰
+
+# --- Godfather ---
+god-father|Godfather, one day you were handed my path, and you've never taken your eyes off it. 🧭
+god-father|You didn't have to love me this much, and that's what makes it so precious. 💛
+god-father|A godfather like you is a guardian angel with an excellent sense of humour. 😇
+god-father|Your words always come at the right time, like a hand on the shoulder. 🤝
+god-father|You gave me far more than presents: time, and trust. 🎁
+god-father|If I believe in myself, it's because you started before I did. ⭐
+
+# --- Godmother ---
+god-mother|Godmother, you're the fairy of my story, and your wand is your tenderness. 🪄
+god-mother|You promised to watch over me, and you kept your word with your whole heart. 💖
+god-mother|Some bonds can't be explained by blood, and ours shines. ✨
+god-mother|On my big days and on the small ones, I've always felt your hand. 🤍
+god-mother|You brightened my childhood, and you still make everything else lovelier. 🌷
+god-mother|If angels have names, I know mine. 😇

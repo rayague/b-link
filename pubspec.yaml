@@ -1,10 +1,10 @@
 name: b_link
-description: "A new Flutter project."
+description: "B-Link : retrouvez les personnes nées le même jour que vous et n'oubliez plus les anniversaires de vos proches."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+3
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ^3.8.0
 
 dependencies:
   flutter:
@@ -14,64 +14,82 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   # Database
-  sqflite: any
-  path_provider: any
-  path: any
+  sqflite: ^2.4.4+2
+  path_provider: ^2.1.6
+  path: ^1.9.1
 
   # Image & permissions
-  image_picker: any
-  permission_handler: any
+  image_picker: ^1.2.4
 
   # Notifications
-  flutter_local_notifications: any
+  # 20.x passe les paramètres en nommés : migration de
+  # notification_service.dart à faire en même temps.
+  flutter_local_notifications: ^19.0.0
 
   # Linking / calls
-  url_launcher: any
+  url_launcher: ^6.3.3
 
   # Local storage (messages)
-  shared_preferences: any
+  shared_preferences: ^2.5.6
 
   # State management
-  provider: any
-  workmanager: any
-  background_fetch: any
-
+  provider: ^6.1.5+1
+  workmanager: ^0.10.10
   # Dates / i18n
-  intl: any
+  intl: ^0.20.3
 
-  # UI helpers
-  flutter_slidable: any
-  flutter_svg: any
-  # Secure storage and crypto
-  flutter_secure_storage: any
-  crypto: any
   # Timezone support for scheduled notifications
-  timezone: any
-  flutter_native_timezone: any
+  timezone: ^0.10.1
   # Firebase
-  firebase_core: any
-  firebase_analytics: any
-  cloud_firestore: any
-  firebase_auth: any
-  google_sign_in: any
-  share_plus: any
+  firebase_core: ^4.15.0
+  firebase_analytics: ^12.6.0
+  cloud_firestore: ^6.10.0
+  firebase_auth: ^6.7.0
+  google_sign_in: ^7.2.0
+  share_plus: ^13.3.1
   
   # Connectivity
-  connectivity_plus: ^5.0.2
+  connectivity_plus: ^7.3.1
+  flutter_timezone: ^5.1.1
+  country_picker: ^2.0.28
+  firebase_messaging: ^16.7.0
+  firebase_storage: ^13.6.0
+  flutter_contacts: ^2.6.0
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: any
+  flutter_lints: ^6.0.0
   integration_test:
     sdk: flutter
-  fake_cloud_firestore: ^2.4.1+1
-  firebase_auth_mocks: ^0.13.0
+  fake_cloud_firestore: 4.3.0
+  firebase_auth_mocks: 0.15.2
+  flutter_launcher_icons: ^0.14.4
+  firebase_core_platform_interface: ^8.1.1
+  sqflite_common_ffi: ^2.4.4
 
 flutter:
   uses-material-design: true
   assets:
-    - assets/messages.txt
-    - assets/logoApp.jpg
-    - assets/pictureFirst.jpg
-    - assets/pictureSecond.jpg
+    - assets/messages_en.txt
+    - assets/messages_fr.txt
+    - assets/icon/app_icon.png
+    - assets/avatars/
+    - assets/onboarding/
+    - assets/globe/
+    - assets/emoji/
+    - assets/surprise/
+  shaders:
+    - shaders/earth.frag
+    - shaders/earth_backdrop.frag
+
+# Icône de l'app, générée depuis le logo (assets/logoApp.jpg recadré sur le
+# motif central). Régénérer : dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: "#4B4E64"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"

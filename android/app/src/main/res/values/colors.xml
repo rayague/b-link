@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#4B4E64</color>
+    <color name="notification">#3E4569</color>
+    <!-- Widget : verre clair, encre et or de la marque. -->
+    <color name="widget_top">#F5FFFFFF</color>
+    <color name="widget_bottom">#F2F2EEE2</color>
+    <color name="widget_border">#66FFFFFF</color>
+    <color name="widget_text">#181B28</color>
+    <color name="widget_muted">#5B5F78</color>
+    <color name="widget_accent">#8A651C</color>
+    <!-- Fond de lancement : celui de l'app (Glass.backdrop). -->
+    <color name="launch_background">#F2F1EC</color>
+</resources>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add"
+        android:icon="@drawable/shortcut_add"
+        android:shortcutShortLabel="@string/add_birthday">
+        <intent
+            android:action="com.rayague.b_link.ADD"
+            android:targetPackage="com.rayague.b_link"
+            android:targetClass="com.rayague.b_link.QuickAddActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="people"
+        android:icon="@drawable/shortcut_people"
+        android:shortcutShortLabel="@string/shortcut_people">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.rayague.b_link"
+            android:targetClass="com.rayague.b_link.MainActivity">
+            <extra android:name="b_link_route" android:value="/list" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="import"
+        android:icon="@drawable/shortcut_import"
+        android:shortcutShortLabel="@string/shortcut_import">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.rayague.b_link"
+            android:targetClass="com.rayague.b_link.MainActivity">
+            <extra android:name="b_link_route" android:value="/import" />
+        </intent>
+    </shortcut>
+</shortcuts>

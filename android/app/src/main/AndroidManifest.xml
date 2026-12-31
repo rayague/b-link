@@ -1,10 +1,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Pas d'alarmes exactes : les rappels utilisent inexactAllowWhileIdle.
+         USE_EXACT_ALARM est réservé par Google Play aux réveils/agendas. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Import des anniversaires depuis le carnet (lecture seule, à la
+         demande). L'ajout au carnet passe par l'éditeur du système, sans
+         permission d'écriture. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Pas de copie des données de l'app (session, contacts) hors du
+         téléphone : contacts et profil reviennent avec le compte. -->
     <application
-        android:label="b_link"
-        android:name=".Application"
-        android:icon="@mipmap/ic_launcher">
+        android:label="B-Link"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -26,7 +37,113 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Appui long sur l'icône de l'app. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+        <!-- Ajout rapide : une feuille transparente posée par-dessus l'app en
+             cours (texte sélectionné, partage, suggestion, raccourci). -->
+        <activity
+            android:name=".QuickAddActivity"
+            android:exported="true"
+            android:label="@string/add_to_blink"
+            android:icon="@mipmap/ic_launcher"
+            android:theme="@style/QuickAddTheme"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/x-vcard" />
+                <data android:mimeType="text/vcard" />
+            </intent-filter>
+        </activity>
+        <!-- Anniversaires dans les messages : lancé par Android seulement si la
+             personne l'autorise dans les réglages du téléphone, et inactif
+             tant qu'elle ne l'a pas aussi activé dans B-Link. -->
+        <service
+            android:name=".MessageSpotter"
+            android:exported="false"
+            android:label="@string/spotter_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.default_filter_types"
+                android:value="conversations|alerting|silent" />
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="ongoing" />
+        </service>
+        <!-- Nouveaux contacts du carnet (réveillé quand il change). -->
+        <service
+            android:name=".NewContactWatcher"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".MuteReceiver" android:exported="false" />
+        <receiver android:name=".PresenceBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- Tuile des réglages rapides. -->
+        <service
+            android:name=".QuickAddTile"
+            android:exported="true"
+            android:icon="@drawable/ic_notification"
+            android:label="@string/add_birthday"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <!-- RGPD : Analytics désactivé tant que l'utilisateur n'a pas accepté
+             (activé à la demande par AnalyticsService.setConsent). -->
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <!-- Notifications push affichées par le système (app fermée) : même
+             icône, même couleur et même canal que celles de l'app. -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="twins" />
+        <!-- Widget « Prochains anniversaires ». -->
+        <receiver
+            android:name=".BirthdayWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/birthday_widget_info" />
+        </receiver>
+        <!-- flutter_local_notifications : indispensables pour afficher les
+             notifications programmées et les reprogrammer après un
+             redémarrage ou une mise à jour de l'app. -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -42,6 +159,14 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

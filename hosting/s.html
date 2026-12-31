@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr" class="locked" data-stage="gift">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Une surprise t'attend 🎁</title>
+  <meta name="description" content="Quelqu'un a pensé à toi. Ouvre ta surprise.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#050818">
+  <meta property="og:title" content="Une surprise t'attend 🎁">
+  <meta property="og:description" content="Quelqu'un a pensé à toi. Touche pour l'ouvrir.">
+  <meta property="og:image" content="https://b-link-3b2d5.web.app/icon-192.png">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="preload" href="/fonts/young-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/s.css">
+  <script src="/s.js" defer></script>
+</head>
+<!-- Le contenu (prénom, message, signature) est dans le lien, après le « # » :
+     cette partie n'est jamais envoyée au serveur. Rien n'est enregistré.
+     Page construite depuis web/surprise (npm run build). -->
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="veil" aria-hidden="true"></div>
+  <button id="sound" type="button" aria-pressed="true" hidden>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg>
+  </button>
+
+  <main>
+    <section id="gift" class="panel">
+      <span class="avatar" hidden></span>
+      <h1 id="from"></h1>
+      <button id="open" type="button"></button>
+      <p id="open-hint" class="hint"></p>
+    </section>
+    <div id="verses" class="panel" aria-hidden="true"></div>
+    <p id="scroll" class="cue" aria-hidden="true"></p>
+    <p id="sky-line" class="panel"></p>
+    <section id="cake" class="panel">
+      <h2 id="wish"></h2>
+      <p id="blow" class="hint"></p>
+      <button id="mic" type="button" hidden></button>
+    </section>
+    <div id="burst" class="panel" aria-hidden="true"></div>
+    <section id="finale" class="panel" aria-live="polite">
+      <h2 id="headline"></h2>
+      <p class="by"><span class="avatar" hidden></span><span class="signature"></span></p>
+      <i id="more" class="cue" aria-hidden="true"></i>
+    </section>
+    <div id="story" aria-hidden="true"></div>
+    <section id="letter">
+      <article>
+        <h2 id="keep"></h2>
+        <p id="message"></p>
+        <p class="by"><span class="avatar" hidden></span><span class="signature"></span></p>
+      </article>
+      <a id="cta" href="/"><strong></strong><span></span></a>
+      <button id="replay" type="button"></button>
+    </section>
+  </main>
+</body>
+</html>
