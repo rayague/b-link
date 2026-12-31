@@ -23,6 +23,22 @@ test('jamais l\'organisateur, ni qui a coupé ces notifications', () => {
   assert.equal(shouldNotifyMeetup({ ...bob, birthDayKey: '03-02' }, event, now), false);
 });
 
+test('réglages : chaque choix coupe exactement ce qu\'il annonce', () => {
+  const people = { day: '10-14', week: '10-16', month: '10-30' };
+  const kinds = ['day', 'week', 'month', 'city', 'online'];
+  // Les 32 combinaisons possibles, pour les 3 proximités et les 2 lieux.
+  for (let mask = 0; mask < 32; mask++) {
+    const off = kinds.filter((_, i) => mask & (1 << i));
+    for (const [near, birthDayKey] of Object.entries(people)) for (const online of [true, false]) {
+      const wanted = !off.includes(near) && !off.includes(online ? 'online' : 'city');
+      const who = { ...bob, birthDayKey, meetupAlertsOff: off };
+      assert.equal(shouldNotifyMeetup(who, { ...event, online }, now), wanted, `${near} ${online} [${off}]`);
+      assert.equal(shouldNotifyMeetup({ ...who, notifyMeetups: false }, { ...event, online }, now), false);
+    }
+  }
+  assert.equal(shouldNotifyMeetup({ ...bob, meetupAlertsOff: 'abîmé' }, event, now), true);
+});
+
 test('au plus une par jour', () => {
   assert.equal(shouldNotifyMeetup({ ...bob, lastMeetupNotifiedAt: new Date(now - 1000) }, event, now), false);
   assert.equal(shouldNotifyMeetup(

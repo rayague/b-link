@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/contact_provider.dart';
 import '../providers/locale_provider.dart';
-import '../services/messaging_service.dart';
 import '../services/notification_service.dart';
 import '../services/reminder_settings.dart';
 import '../theme/app_theme.dart';
@@ -28,8 +27,6 @@ class ReminderSettingsSection extends StatefulWidget {
 
 class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
   ReminderSettings? _settings;
-  bool _notifyNewTwins = true;
-  bool _notifyMeetups = true;
   bool? _allowed;
 
   NotificationService get _notifications =>
@@ -41,12 +38,6 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
     ReminderSettings.load().then((s) {
       if (mounted) setState(() => _settings = s);
     });
-    MessagingService().notifyMeetups().then((v) {
-      if (mounted) setState(() => _notifyMeetups = v);
-    });
-    MessagingService().notifyNewTwins().then((v) {
-      if (mounted) setState(() => _notifyNewTwins = v);
-    }).catchError((_) {});
     _notifications.notificationsEnabled().then((v) {
       if (mounted) setState(() => _allowed = v);
     }).catchError((_) {});
@@ -195,39 +186,6 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
           onChanged: s.offsets.contains(0)
               ? (v) => _update((s) => s.copyWith(eveningNudge: v))
               : null,
-        ),
-        const Divider(),
-        // Préférence du compte (lue par le serveur), pas de l'appareil.
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.group_add_outlined),
-          title: Text(l10n.translate('newTwinsSetting')),
-          subtitle: Text(l10n.translate('newTwinsSettingDesc')),
-          value: _notifyNewTwins,
-          onChanged: (v) async {
-            setState(() => _notifyNewTwins = v);
-            try {
-              await MessagingService().setNotifyNewTwins(v);
-            } catch (_) {
-              if (mounted) setState(() => _notifyNewTwins = !v);
-            }
-          },
-        ),
-        const Divider(),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.celebration_outlined),
-          title: Text(l10n.translate('meetupsSetting')),
-          subtitle: Text(l10n.translate('meetupsSettingDesc')),
-          value: _notifyMeetups,
-          onChanged: (v) async {
-            setState(() => _notifyMeetups = v);
-            try {
-              await MessagingService().setNotifyMeetups(v);
-            } catch (_) {
-              if (mounted) setState(() => _notifyMeetups = !v);
-            }
-          },
         ),
       ],
     );

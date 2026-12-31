@@ -46,7 +46,12 @@ function ageOn(birthDate, now) {
 function shouldNotifyMeetup(recipient, event, now) {
   if (!recipient || !recipient.uid || recipient.uid === event.creatorUid) return false;
   if (recipient.notifyMeetups === false) return false;
-  if (!closeness(event.birthDayKey, recipient.birthDayKey)) return false;
+  const near = closeness(event.birthDayKey, recipient.birthDayKey);
+  if (!near) return false;
+  // Choix précis (lib/services/community_alerts.dart) : les anniversaires et
+  // les lieux coupés. Absent : tout est accepté.
+  const off = Array.isArray(recipient.meetupAlertsOff) ? recipient.meetupAlertsOff : [];
+  if (off.includes(near) || off.includes(event.online === true ? 'online' : 'city')) return false;
   if (event.adultsOnly === true) {
     const age = ageOn(recipient.birthDate, now);
     if (age === null || age < 18) return false;

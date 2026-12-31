@@ -261,10 +261,10 @@ exports.onPublicProfileCreated = functions.firestore
 
 /**
  * Rencontre créée : prévient les membres de l'annuaire qui peuvent la
- * rejoindre. Sur place : ceux de la même ville et du même cercle
- * d'anniversaire (à trois jours près, ou même mois). En ligne : ceux nés à
- * trois jours près, partout. Règles dans meetups.js ; une personne qui a
- * bloqué l'organisateur n'est jamais prévenue.
+ * rejoindre, du même cercle d'anniversaire (à trois jours près, ou même
+ * mois) : ceux de la même ville, ou partout si elle est en ligne. Chacun
+ * choisit dans ses réglages ce qu'il veut recevoir (meetups.js) ; une
+ * personne qui a bloqué l'organisateur n'est jamais prévenue.
  */
 exports.onEventCreated = functions.firestore
   .document('events/{eventId}')
@@ -276,15 +276,15 @@ exports.onEventCreated = functions.firestore
     const week = audience.filter((k) => ['day', 'week'].includes(closeness(birthDayKey, k)));
     if (week.length === 0) return null;
     const month = birthDayKey.slice(0, 2);
+    // Sur place : la ville. En ligne : partout.
+    if (event.online !== true && typeof event.cityKey !== 'string') return null;
+    const around = event.online === true ? profiles : profiles.where('cityKey', '==', event.cityKey);
     // Les plus proches d'abord : ce sont eux qui restent si l'on plafonne.
-    const queries = event.online === true
-      ? [profiles.where('birthDayKey', '==', birthDayKey),
-        profiles.where('birthDayKey', 'in', week.slice(0, 10))]
-      : typeof event.cityKey === 'string'
-        ? [profiles.where('cityKey', '==', event.cityKey).where('birthDayKey', 'in', week.slice(0, 10)),
-          profiles.where('cityKey', '==', event.cityKey)
-            .where('birthDayKey', '>=', `${month}-01`).where('birthDayKey', '<=', `${month}-31`)]
-        : [];
+    const queries = [
+      around.where('birthDayKey', '==', birthDayKey),
+      around.where('birthDayKey', 'in', week.slice(0, 10)),
+      around.where('birthDayKey', '>=', `${month}-01`).where('birthDayKey', '<=', `${month}-31`),
+    ];
     const uids = new Set();
     for (const q of queries) {
       const found = await q.limit(MAX_RECIPIENTS).select().get();

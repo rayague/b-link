@@ -16,6 +16,7 @@ import '../utils/account_actions.dart' as account;
 import '../utils/app_links.dart';
 import 'presence_screen.dart';
 import '../widgets/blocked_profiles_sheet.dart';
+import '../widgets/community_alerts_section.dart';
 import '../widgets/reminder_settings_section.dart';
 import '../widgets/ui/components.dart';
 import '../widgets/ui/glass.dart';
@@ -92,6 +93,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           SectionHeader(l10n.translate('remindersTitle')),
           const GlassCard(child: ReminderSettingsSection()),
+          SectionHeader(l10n.translate('communityAlerts')),
+          const GlassCard(child: CommunityAlertsSection()),
           // B-Link partout dans le téléphone (Android).
           if (PresenceService.supported) ...[
             const SizedBox(height: Space.xl),

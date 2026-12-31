@@ -137,37 +137,4 @@ class MessagingService {
       _token = null;
     }
   }
-
-  /// Préférence "Me prévenir des nouveaux jumeaux" (activée par défaut),
-  /// lue par la Cloud Function sur le document users/{uid}.
-  Future<bool> notifyNewTwins() => _preference('notifyNewTwins');
-
-  /// Préférence « Rencontres près de moi » (activée par défaut).
-  Future<bool> notifyMeetups() => _preference('notifyMeetups');
-
-  Future<bool> _preference(String field) async {
-    final uid = _uid;
-    if (uid == null) return true;
-    try {
-      final doc =
-          await FirebaseFirestore.instance.collection('users').doc(uid).get();
-      return doc.data()?[field] != false;
-    } catch (_) {
-      return true;
-    }
-  }
-
-  Future<void> setNotifyNewTwins(bool enabled) =>
-      _setPreference('notifyNewTwins', enabled);
-  Future<void> setNotifyMeetups(bool enabled) =>
-      _setPreference('notifyMeetups', enabled);
-
-  Future<void> _setPreference(String field, bool enabled) async {
-    final uid = _uid;
-    if (uid == null) return;
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .set({field: enabled}, SetOptions(merge: true));
-  }
 }
