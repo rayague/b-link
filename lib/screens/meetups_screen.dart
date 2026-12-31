@@ -28,7 +28,7 @@ bool canTakePart(ProfileProvider p) =>
 
 String formatMeetupDate(BuildContext context, DateTime at) {
   final locale = AppLocalizations.of(context).locale.languageCode;
-  return DateFormat.yMMMMEEEEd(locale).add_Hm().format(at);
+  return DateFormat.yMMMMEEEEd(locale).add_jm().format(at);
 }
 
 class _MeetupsScreenState extends State<MeetupsScreen> {

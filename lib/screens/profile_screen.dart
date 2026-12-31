@@ -514,7 +514,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         InfoRow(
             icon: Icons.place_outlined,
             label: l10n.translate('birthPlace'),
-            value: [orNull(_birthPlace.text), orNull(_birthCountry.text)]
+            value: [
+              orNull(_birthPlace.text),
+              localizedCountryName(context, _birthCountry.text)
+            ]
                 .whereType<String>()
                 .join(', ')),
       if (orNull(_currentCity.text) != null)
@@ -596,9 +599,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           PickerField(
             label: l10n.translate('birthCountry'),
             icon: Icons.public_rounded,
-            value: _birthCountry.text.trim().isEmpty
-                ? null
-                : _birthCountry.text.trim(),
+            value: localizedCountryName(context, _birthCountry.text),
             placeholder: l10n.translate('chooseCountry'),
             onTap: () async {
               final c = await showCountrySheet(context);

@@ -124,7 +124,7 @@ class _ImportContactsScreenState extends State<ImportContactsScreen> {
     navigator.pop(n);
     messenger.showSnackBar(SnackBar(
         content: Text(
-            l10n.translate('contactsImported').replaceAll('{count}', '$n'))));
+            l10n.plural('contactsImported', n))));
   }
 
   @override
@@ -204,9 +204,7 @@ class _ImportContactsScreenState extends State<ImportContactsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  l10n
-                      .translate('importSummary')
-                      .replaceAll('{count}', '$withBirthday'),
+                  l10n.plural('importSummary', withBirthday),
                   style: t.bodyLarge?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),

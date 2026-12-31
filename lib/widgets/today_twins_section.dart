@@ -117,7 +117,7 @@ class _Bubble extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final c = Theme.of(context).colorScheme;
     final name = twin.name.trim().isEmpty
-        ? l10n.translate('anonymousProfile')
+        ? l10n.translate('globeAnonymous')
         : twin.name.trim().split(RegExp(r'\s+')).first;
     return SizedBox(
       width: 76,

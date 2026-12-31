@@ -17,6 +17,16 @@ void main() {
     }
   }
 
+  // plural('clé', n) lit « clé » et « cléOne ».
+  final plurals = RegExp(r"plural\(\s*'([A-Za-z0-9_]+)'");
+  for (final entity in Directory('lib').listSync(recursive: true)) {
+    if (entity is! File || !entity.path.endsWith('.dart')) continue;
+    for (final m in plurals.allMatches(entity.readAsStringSync())) {
+      usedKeys.putIfAbsent(m.group(1)!, () => entity.path);
+      usedKeys.putIfAbsent('${m.group(1)}One', () => entity.path);
+    }
+  }
+
   test('lib/ uses translation keys', () {
     expect(usedKeys.length, greaterThan(100));
   });
@@ -31,4 +41,23 @@ void main() {
       expect(missing, isEmpty);
     });
   }
+
+  // Un texte français écrit en dur s'afficherait tel quel en anglais.
+  // Exceptions : textes choisis selon la langue, juste à côté de leur
+  // version anglaise, et journaux de débogage.
+  test('no hard-coded French text in the screens', () {
+    final french = RegExp(r"'(?:[^'\\\n]|\\.)*[àâçèéêëîïôùûœ](?:[^'\\\n]|\\.)*'");
+    final found = <String>[];
+    for (final entity in Directory('lib/screens').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      for (final line in entity.readAsLinesSync()) {
+        final code = line.trim();
+        if (code.startsWith('//') || code.contains('debugPrint(')) continue;
+        // Le nom de la langue s'écrit dans la langue elle-même.
+        if (code.contains("Text('Français')")) continue;
+        if (french.hasMatch(code)) found.add('${entity.path}: $code');
+      }
+    }
+    expect(found, isEmpty);
+  });
 }

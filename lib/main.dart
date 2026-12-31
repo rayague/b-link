@@ -57,7 +57,12 @@ void main() async {
   await AnalyticsService().loadConsent();
   await ContactPhotoStore.prepare();
 
-  runApp(const RootApp());
+  // Lus avant la première image : ni éclair blanc en sombre, ni textes qui
+  // changent de langue sous les yeux.
+  runApp(RootApp(
+    theme: await ThemeProvider.savedMode(),
+    language: await LocaleProvider.savedLanguageCode(),
+  ));
 }
 
 /// Ajout rapide : une feuille posée par-dessus l'app en cours, dans son
@@ -66,14 +71,16 @@ void main() async {
 void quickAdd() => runQuickAdd();
 
 class RootApp extends StatelessWidget {
-  const RootApp({super.key});
+  final ThemeMode? theme;
+  final String? language;
+  const RootApp({super.key, this.theme, this.language});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider(initial: theme)),
+        ChangeNotifierProvider(create: (_) => LocaleProvider(initial: language)),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => ContactProvider()),
         ChangeNotifierProvider(create: (_) => ProfileProvider()),

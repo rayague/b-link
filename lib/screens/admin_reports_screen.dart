@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/moderation_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui/components.dart';
 import '../widgets/ui/glass.dart';
 
 /// Écran admin : profils signalés, avec masquage / rétablissement.
-/// (Écran réservé aux admins, en français comme le reste de l'administration.)
 class AdminReportsScreen extends StatefulWidget {
   const AdminReportsScreen({super.key});
 
@@ -18,32 +18,29 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   final _service = ModerationService();
   late Future<List<ReportGroup>> _groups = _service.reportGroups();
 
-  static const _reasonLabels = {
-    'spam': 'Spam',
-    'inappropriate': 'Inapproprié',
-    'fake': 'Faux profil',
-    'minor': 'Mineur',
-    'other': 'Autre',
-  };
+  static const _reasons = {'spam', 'inappropriate', 'fake', 'minor', 'other'};
 
   void _reload() => setState(() => _groups = _service.reportGroups());
 
   Future<void> _run(Future<void> Function() action, String done) async {
     final messenger = ScaffoldMessenger.of(context);
+    final failed = AppLocalizations.of(context).translate('actionFailed');
     try {
       await action();
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Échec : $e')));
+      debugPrint('❌ Modération: $e');
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
     }
     if (mounted) _reload();
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final padding = AppScaffold.pagePadding(context);
     return AppScaffold(
-      title: const Text('Signalements'),
+      title: Text(l10n.translate('reports')),
       body: RefreshIndicator(
         edgeOffset: padding.top,
         onRefresh: () async {
@@ -64,13 +61,13 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 if (snap.hasError)
                   NoticeCard(
                       icon: Icons.error_outline_rounded,
-                      text: 'Erreur : ${snap.error}',
+                      text: l10n.translate('actionFailed'),
                       tone: Tone.danger)
                 else if (groups.isEmpty)
-                  const GlassCard(
+                  GlassCard(
                     child: EmptyState(
                         icon: Icons.verified_outlined,
-                        title: 'Aucun signalement en attente'),
+                        title: l10n.translate('noPendingReports')),
                   ),
                 for (final g in groups) ...[
                   _card(g),
@@ -85,11 +82,12 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   }
 
   Widget _card(ReportGroup g) {
+    final l10n = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final (label, tone) = switch (g.hidden) {
-      true => ('Masqué', Tone.danger),
-      false => ('Rétabli', Tone.primary),
-      null => ('Visible', Tone.accent),
+      true => (l10n.translate('reportStatusHidden'), Tone.danger),
+      false => (l10n.translate('reportStatusRestored'), Tone.primary),
+      null => (l10n.translate('reportStatusVisible'), Tone.accent),
     };
     return GlassCard(
       child: Column(
@@ -108,8 +106,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           ),
           const SizedBox(height: Space.xs),
           Text(
-            '${g.reporterCount} personne(s) · '
-            '${g.reasons.entries.map((e) => '${_reasonLabels[e.key] ?? e.key} ×${e.value}').join(', ')}',
+            '${l10n.plural('reportedBy', g.reporterCount)} · '
+            '${g.reasons.entries.map((e) => '${_reasons.contains(e.key) ? l10n.translate('reason_${e.key}') : e.key} ×${e.value}').join(', ')}',
             style: t.bodyMedium,
           ),
           SelectableText(g.reportedUid,
@@ -121,20 +119,21 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               if (g.hidden != true)
                 FilledButton.tonal(
                   onPressed: () => _run(() => _service.hide(g.reportedUid),
-                      'Profil masqué de l\'annuaire'),
-                  child: const Text('Masquer'),
+                      l10n.translate('profileHiddenDone')),
+                  child: Text(l10n.translate('hideProfile')),
                 ),
               if (g.hidden == true)
                 FilledButton.tonal(
                   onPressed: () => _run(
-                      () => _service.restore(g.reportedUid), 'Profil rétabli'),
-                  child: const Text('Rétablir'),
+                      () => _service.restore(g.reportedUid),
+                      l10n.translate('profileRestoredDone')),
+                  child: Text(l10n.translate('restoreProfile')),
                 ),
               TextButton(
                 onPressed: () => _run(
                     () => _service.dismissReports(g.reportedUid),
-                    'Signalements classés'),
-                child: const Text('Rejeter'),
+                    l10n.translate('reportsDismissedDone')),
+                child: Text(l10n.translate('dismissReports')),
               ),
             ],
           ),

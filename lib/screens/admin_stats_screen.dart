@@ -16,7 +16,7 @@ import 'admin_reports_screen.dart';
 
 /// Administration : statistiques globales et utilisateurs inscrits.
 /// Réservé aux comptes présents dans la collection `admins` (vérifié ici et
-/// par les règles Firestore). Écran interne, en français.
+/// par les règles Firestore).
 class AdminStatsScreen extends StatefulWidget {
   const AdminStatsScreen({super.key});
 
@@ -77,6 +77,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
 
   /// Envoie une notification d'exemple avec un vrai message de la banque.
   Future<void> _testNotification() async {
+    final l10n = AppLocalizations.of(context);
     final category = await showGlassSheet<String>(
       context,
       builder: (sheet) => Padding(
@@ -85,22 +86,22 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Test de notification',
+            Text(l10n.translate('testNotification'),
                 style: Theme.of(sheet).textTheme.titleLarge),
             const SizedBox(height: Space.xs),
-            Text('Catégorie du message d\'exemple :',
+            Text(l10n.translate('testNotificationCategory'),
                 style: Theme.of(sheet).textTheme.bodySmall),
             const SizedBox(height: Space.s),
-            for (final (code, label) in const [
-              ('son', 'Fils'),
-              ('daughter', 'Fille'),
-              ('friend', 'Ami(e)'),
-              ('mother', 'Mère'),
-              ('father', 'Père'),
+            for (final code in const [
+              'son',
+              'daughter',
+              'friend',
+              'mother',
+              'father',
             ])
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(label),
+                title: Text(l10n.translate('relation_$code')),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(sheet).pop(code),
               ),
@@ -112,23 +113,28 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final message =
-          await MessageRepository().getRandomForRelation(category, 'Contact Test');
+          await MessageRepository().getRandomForRelation(
+              category, l10n.translate('testContactName'),
+              lang: l10n.locale.languageCode);
       await NotificationService().showMessage(
-          title: '🎂 Contact Test ($category)', body: message);
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Notification envoyée : vérifiez la barre de notifications')));
+          title: '🎂 ${l10n.translate('testContactName')} '
+              '(${l10n.translate('relation_$category')})',
+          body: message);
+      messenger.showSnackBar(SnackBar(
+          content: Text(l10n.translate('testNotificationSent'))));
     } catch (e) {
       debugPrint('❌ Erreur test notification: $e');
-      messenger.showSnackBar(SnackBar(content: Text('Échec : $e')));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.translate('actionFailed'))));
     }
   }
 
-  static String? _formatDate(dynamic value, String pattern) {
+  static String? _formatDate(
+      AppLocalizations l10n, dynamic value, DateFormat Function(String) style) {
     if (value == null) return null;
     try {
       final DateTime date =
           value is String ? DateTime.parse(value) : (value as dynamic).toDate();
-      return DateFormat(pattern, 'fr').format(date);
+      return style(l10n.locale.languageCode).format(date);
     } catch (_) {
       return null;
     }
@@ -158,16 +164,16 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
     final t = Theme.of(context).textTheme;
     final padding = AppScaffold.pagePadding(context);
     return AppScaffold(
-      title: const Text('Administration'),
+      title: Text(l10n.translate('adminStats')),
       actions: [
         IconButton(
-          tooltip: 'Signalements',
+          tooltip: l10n.translate('reports'),
           icon: const Icon(Icons.flag_outlined),
           onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const AdminReportsScreen())),
         ),
         IconButton(
-          tooltip: 'Test de notification',
+          tooltip: l10n.translate('testNotification'),
           icon: const Icon(Icons.notifications_none_rounded),
           onPressed: _testNotification,
         ),
@@ -195,20 +201,22 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
                         Text(
                           l10n.translate('lastUpdate').replaceAll(
                               '{date}',
-                              _formatDate(_stats?['lastUpdated'],
-                                      'dd/MM/yyyy HH:mm') ??
+                              _formatDate(l10n, _stats?['lastUpdated'],
+                                      (l) => DateFormat.yMMMd(l).add_jm()) ??
                                   '—'),
                           style: t.bodySmall,
                         ),
                       ],
                     ),
                   ),
-                  SectionHeader('Utilisateurs (${_users.length})'),
+                  SectionHeader(l10n
+                      .translate('registeredUsers')
+                      .replaceAll('{count}', '${_users.length}')),
                   if (_users.isEmpty)
-                    const GlassCard(
+                    GlassCard(
                       child: EmptyState(
                           icon: Icons.group_outlined,
-                          title: 'Aucun utilisateur inscrit'),
+                          title: l10n.translate('noRegisteredUsers')),
                     ),
                   for (final user in _users) ...[
                     _UserCard(user: user),
@@ -231,11 +239,14 @@ class _UserCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final name = (user['name'] as String?)?.trim();
     final uid = user['uid'] as String? ?? '';
-    final contacts = user['contactsCount'] ?? 0;
-    final birth = _AdminStatsScreenState._formatDate(user['birthDate'], 'dd/MM/yyyy');
-    final created = _AdminStatsScreenState._formatDate(user['createdAt'], 'dd/MM/yyyy');
+    final contacts = (user['contactsCount'] as num?)?.toInt() ?? 0;
+    final birth = _AdminStatsScreenState._formatDate(
+        l10n, user['birthDate'], DateFormat.yMMMd);
+    final created = _AdminStatsScreenState._formatDate(
+        l10n, user['createdAt'], DateFormat.yMMMd);
     final lastLogin =
-        _AdminStatsScreenState._formatDate(user['lastLogin'], 'dd/MM HH:mm');
+        _AdminStatsScreenState._formatDate(
+            l10n, user['lastLogin'], (l) => DateFormat.MMMd(l).add_jm());
     final place = [user['birthplace'], user['birthCountry']]
         .whereType<String>()
         .where((s) => s.isNotEmpty)
@@ -254,7 +265,7 @@ class _UserCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name?.isNotEmpty == true ? name! : 'Sans nom',
+                    Text(name?.isNotEmpty == true ? name! : l10n.translate('unnamed'),
                         style: t.titleSmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
@@ -275,15 +286,16 @@ class _UserCard extends StatelessWidget {
             children: [
               if (birth != null) Pill(birth, icon: Icons.cake_outlined),
               if (place.isNotEmpty) Pill(place, icon: Icons.place_outlined),
-              Pill('$contacts contact${contacts is int && contacts > 1 ? 's' : ''}',
+              Pill(l10n.plural('contactsTotal', contacts),
                   icon: Icons.people_outline_rounded, tone: Tone.primary),
             ],
           ),
           const SizedBox(height: Space.s),
           Text(
             [
-              if (created != null) 'Inscrit le $created',
-              'Connexion : ${lastLogin ?? 'jamais'}',
+              if (created != null) l10n.translate('joinedOn').replaceAll('{date}', created),
+              l10n.translate('lastLoginOn').replaceAll(
+                  '{date}', lastLogin ?? l10n.translate('neverSignedIn')),
             ].join(' · '),
             style: t.bodySmall,
           ),
@@ -298,7 +310,7 @@ class _UserCard extends StatelessWidget {
                 final messenger = ScaffoldMessenger.of(context);
                 await Clipboard.setData(ClipboardData(text: uid));
                 messenger.showSnackBar(
-                    const SnackBar(content: Text('UID copié')));
+                    SnackBar(content: Text(l10n.translate('uidCopied'))));
               },
               icon: const Icon(Icons.copy_rounded, size: 14),
               label: Text(uid,

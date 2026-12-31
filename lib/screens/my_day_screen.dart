@@ -75,7 +75,7 @@ class _MyDayScreenState extends State<MyDayScreen> {
           .translate('cardWorldTwins')
           .replaceAll('{n}', _millions(l10n, worldTwins(me.birthDate))),
       detail: twins > 0
-          ? l10n.translate('cardAppTwins').replaceAll('{count}', '$twins')
+          ? l10n.plural('cardAppTwins', twins)
           : null,
       footer: l10n.translate('cardInvite'),
       link: AppLinks.website.replaceFirst('https://', ''),
@@ -168,7 +168,7 @@ class _MyDayScreenState extends State<MyDayScreen> {
                   (
                     Icons.people_alt_outlined,
                     number.format(appTwins < 0 ? 0 : appTwins),
-                    l10n.translate('factAppTwins'),
+                    l10n.plural('factAppTwins', appTwins),
                   ),
                 if (lived != null)
                   (

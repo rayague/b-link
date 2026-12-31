@@ -247,7 +247,7 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                              '${l10n.translate('zodiacOpposite')} : '
+                              '${l10n.translate('zodiacOpposite')} · '
                               '${ZodiacContent.name(opposite, lang)}',
                               style: t.titleSmall),
                           Text(l10n.translate('zodiacOppositeDesc'),

@@ -11,11 +11,14 @@ class LocaleProvider extends ChangeNotifier {
 
   Locale _locale;
 
-  /// Démarre sur la langue de l'appareil si elle est supportée.
-  LocaleProvider({String? deviceLanguage})
-      : _locale = Locale(_normalize(deviceLanguage ??
+  /// [initial] : langue déjà lue au démarrage ([savedLanguageCode]), pour ne
+  /// pas afficher un instant la mauvaise. Sinon, démarre sur la langue de
+  /// l'appareil si elle est supportée.
+  LocaleProvider({String? initial, String? deviceLanguage})
+      : _locale = Locale(_normalize(initial ??
+            deviceLanguage ??
             PlatformDispatcher.instance.locale.languageCode)) {
-    _restore();
+    if (initial == null) _restore();
   }
 
   Locale get locale => _locale;

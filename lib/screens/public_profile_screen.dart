@@ -12,6 +12,7 @@ import '../widgets/birth_insights_widget.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/social_links_widget.dart';
 import '../widgets/ui/components.dart';
+import '../widgets/ui/country_sheet.dart';
 import '../widgets/ui/glass.dart';
 import '../widgets/wish_sheet.dart';
 
@@ -116,7 +117,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
 
     final place = [
       if (profile.publicBirthPlace) profile.birthplace,
-      if (profile.publicBirthCountry) profile.birthCountry,
+      if (profile.publicBirthCountry)
+        localizedCountryName(context, profile.birthCountry),
     ].whereType<String>().where((s) => s.trim().isNotEmpty).join(', ');
 
     final rows = <Widget>[
@@ -127,7 +129,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           value: [
             fullDateLabel(l10n, profile.birthDate),
             if (profile.publicBirthTime && profile.birthTime != null)
-              profile.birthTime!,
+              timeLabel(context, profile.birthTime!),
           ].join(' · '),
         )
       else

@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../../theme/app_theme.dart';
 
@@ -14,7 +15,10 @@ class AmbientBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = Glass.of(context);
-    return ColoredBox(
+    // Écrans sans barre du haut compris (connexion, chargement).
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.systemBars(Theme.of(context).brightness),
+      child: ColoredBox(
       color: g.backdrop,
       child: Stack(
         fit: StackFit.expand,
@@ -41,6 +45,7 @@ class AmbientBackground extends StatelessWidget {
           ),
           child,
         ],
+      ),
       ),
     );
   }

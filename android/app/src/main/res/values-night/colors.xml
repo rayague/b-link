@@ -6,4 +6,6 @@
     <color name="widget_text">#F1F1F6</color>
     <color name="widget_muted">#A9ADC4</color>
     <color name="widget_accent">#E8CD86</color>
+    <!-- Fond de lancement : celui de l'app (Glass.backdrop). -->
+    <color name="launch_background">#0E1018</color>
 </resources>

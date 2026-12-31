@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 /// Système de design de B-Link : sobre, verre dépoli, couleurs du logo
 /// (ardoise nuit + crème dorée).
@@ -42,7 +43,7 @@ abstract final class Brand {
   static const ink = Color(0xFF181B28);
   static const slate = Color(0xFF3E4569);
   static const slateSoft = Color(0xFFB8BFE3);
-  static const gold = Color(0xFF9C7424);
+  static const gold = Color(0xFF835F17);
   static const goldSoft = Color(0xFFE8CD86);
 }
 
@@ -155,6 +156,21 @@ abstract final class AppTheme {
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
+  /// Heure, batterie et boutons du téléphone lisibles sur nos fonds : foncés
+  /// en clair, clairs en sombre. À préciser, car la barre du haut est
+  /// transparente et Flutter la prendrait pour du noir.
+  static SystemUiOverlayStyle systemBars(Brightness b) {
+    final icons = b == Brightness.light ? Brightness.dark : Brightness.light;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarBrightness: b, // iOS
+      statusBarIconBrightness: icons,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: icons,
+      systemNavigationBarContrastEnforced: false,
+    );
+  }
+
   static ColorScheme _scheme(Brightness b) {
     final base = ColorScheme.fromSeed(seedColor: Brand.slate, brightness: b);
     if (b == Brightness.light) {
@@ -179,6 +195,9 @@ abstract final class AppTheme {
       onSecondary: const Color(0xFF2A2006),
       secondaryContainer: const Color(0xFF473913),
       onSecondaryContainer: const Color(0xFFF3E6C4),
+      // Un vrai rouge : le rose pâle par défaut ne dit pas « danger ».
+      error: const Color(0xFFFF6B66),
+      onError: const Color(0xFF2D0504),
       surface: const Color(0xFF12141D),
       onSurface: const Color(0xFFE7E7EE),
       onSurfaceVariant: const Color(0xFFA2A5B7),
@@ -244,6 +263,7 @@ abstract final class AppTheme {
         centerTitle: false,
         foregroundColor: c.onSurface,
         titleTextStyle: text.titleMedium,
+        systemOverlayStyle: systemBars(b),
       ),
       cardTheme: CardThemeData(
         elevation: 0,

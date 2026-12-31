@@ -75,7 +75,7 @@ class BirthdayWidget : AppWidgetProvider() {
             val raw = context
                 .getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
                 .getString("flutter.home_widget_data", null)
-                ?: return (Locale.getDefault().language == "fr") to emptyList()
+                ?: return Presence.french(context) to emptyList()
             return runCatching {
                 val json = JSONObject(raw)
                 val people = json.getJSONArray("people")
@@ -86,7 +86,7 @@ class BirthdayWidget : AppWidgetProvider() {
                         if (p.has("y")) p.getInt("y") else null
                     )
                 }
-            }.getOrDefault(true to emptyList())
+            }.getOrDefault(Presence.french(context) to emptyList())
         }
 
         private fun draw(context: Context, manager: AppWidgetManager, id: Int) {

@@ -11,6 +11,26 @@ String countryLabel(BuildContext context, Country country) =>
         ?.countryName(countryCode: country.countryCode) ??
     country.name;
 
+/// Pays enregistré par son nom, en français ou en anglais selon la langue du
+/// moment (« Bénin »), affiché dans la langue actuelle (« Benin »). Un texte
+/// inconnu est rendu tel quel.
+String? localizedCountryName(BuildContext context, String? stored) {
+  final name = stored?.trim();
+  if (name == null || name.isEmpty) return null;
+  final country = _countriesByName[name.toLowerCase()];
+  return country == null ? name : countryLabel(context, country);
+}
+
+final Map<String, Country> _countriesByName = {
+  for (final c in CountryService().getAll()) ...{
+    c.name.toLowerCase(): c,
+    for (final lang in const ['en', 'fr'])
+      ?CountryLocalizations(Locale(lang))
+          .countryName(countryCode: c.countryCode)
+          ?.toLowerCase(): c,
+  },
+};
+
 /// Choix d'un pays : feuille opaque avec recherche (sans accents ni
 /// majuscules), pays triés dans la langue de l'app, drapeau et coche.
 ///

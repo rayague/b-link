@@ -251,7 +251,7 @@ class _Content extends StatelessWidget {
           Text(
             l10n.translate('statsUpdated').replaceAll(
                 '{date}',
-                DateFormat.MMMMd(lang).add_Hm().format(stats.updatedAt!)),
+                DateFormat.MMMMd(lang).add_jm().format(stats.updatedAt!)),
             style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
             textAlign: TextAlign.center,
           ),
@@ -510,9 +510,7 @@ class _DayCard extends StatelessWidget {
                   count == 0
                       ? l10n.translate('noMemberThatDay')
                       : [
-                          l10n
-                              .translate(count == 1 ? 'memberBornOne' : 'membersBorn')
-                              .replaceAll('{count}', '$count'),
+                          l10n.plural('membersBorn', count),
                           l10n
                               .translate('rankOfDay')
                               .replaceAll('{rank}', '${stats.rankOf(key)}'),

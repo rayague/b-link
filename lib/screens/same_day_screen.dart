@@ -411,13 +411,14 @@ class _Title extends StatelessWidget {
       Text(
         loading
             ? ' '
-            : l10n
-                .translate(switch (period) {
+            : l10n.plural(
+                switch (period) {
                   DirectoryPeriod.day => 'twinsCountDay',
                   DirectoryPeriod.week => 'twinsCountWeek',
                   DirectoryPeriod.month => 'twinsCountMonth',
-                })
-                .replaceAll('{count}', '$count${hasMore ? '+' : ''}'),
+                },
+                count,
+                shown: '$count${hasMore ? '+' : ''}'),
         textAlign: TextAlign.center,
         style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
       ),

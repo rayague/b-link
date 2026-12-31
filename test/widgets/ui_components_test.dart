@@ -43,7 +43,7 @@ void main() {
       expect(countdownLabel(fr, 0), "Aujourd'hui");
       expect(countdownLabel(fr, 1), 'Demain');
       expect(countdownLabel(fr, 12), 'Dans 12 j');
-      expect(countdownLabel(en, 12), 'In 12 d');
+      expect(countdownLabel(en, 12), 'In 12 days');
     });
 
     test('age at next birthday', () {

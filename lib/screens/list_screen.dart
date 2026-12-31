@@ -54,11 +54,9 @@ class _ListScreenState extends State<ListScreen> {
         return AlertDialog(
           icon: Icon(Icons.delete_outline_rounded, color: c.error, size: 32),
           title: Text(
-              l10n
-                  .translate('deleteContactsTitle')
-                  .replaceAll('{count}', '$count'),
+              l10n.plural('deleteContactsTitle', count),
               textAlign: TextAlign.center),
-          content: Text(l10n.translate('deleteContactsBody'),
+          content: Text(l10n.plural('deleteContactsBody', count),
               textAlign: TextAlign.center),
           actions: [
             Column(
@@ -88,9 +86,7 @@ class _ListScreenState extends State<ListScreen> {
     });
     await provider.deleteContacts(ids);
     messenger.showSnackBar(SnackBar(
-        content: Text(l10n
-            .translate('contactsDeleted')
-            .replaceAll('{count}', '${ids.length}'))));
+        content: Text(l10n.plural('contactsDeleted', ids.length))));
   }
 
   @override
@@ -198,9 +194,7 @@ class _ListScreenState extends State<ListScreen> {
       },
       child: AppScaffold(
         title: Text(_selecting
-            ? l10n
-                .translate('selectedCount')
-                .replaceAll('{count}', '${_selected.length}')
+            ? l10n.plural('selectedCount', _selected.length)
             : l10n.translate('myContacts')),
         leading: _selecting
             ? IconButton(

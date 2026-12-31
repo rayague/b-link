@@ -94,11 +94,7 @@ class _WishesScreenState extends State<WishesScreen> {
                         snap.connectionState != ConnectionState.done ||
                                 snap.hasError
                             ? ' '
-                            : l10n
-                                .translate(wishes.length == 1
-                                    ? 'wishesCountOne'
-                                    : 'wishesCount')
-                                .replaceAll('{count}', '${wishes.length}'),
+                            : l10n.plural('wishesCount', wishes.length),
                         style:
                             t.bodyLarge?.copyWith(color: c.onSurfaceVariant),
                       ),
@@ -152,7 +148,7 @@ class _WishTile extends StatelessWidget {
     final when = wish.createdAt == null
         ? null
         : DateFormat.MMMMd(l10n.locale.languageCode)
-            .add_Hm()
+            .add_jm()
             .format(wish.createdAt!);
     final key = 'wish_${wish.wish.clamp(0, WishService.count - 1)}';
 

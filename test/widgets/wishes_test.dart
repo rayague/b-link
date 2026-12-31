@@ -104,7 +104,7 @@ void main() {
     expect(find.text("Ils fêtent leur anniversaire aujourd'hui (2)"),
         findsOneWidget);
     expect(find.text('Léa'), findsOneWidget);
-    expect(find.text('Profil anonyme'), findsOneWidget);
+    expect(find.text('Anonyme'), findsOneWidget);
 
     await tester.tap(find.text('Léa'));
     await tester.pumpAndSettle();
