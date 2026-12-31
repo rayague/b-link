@@ -29,6 +29,7 @@ class ReminderSettingsSection extends StatefulWidget {
 class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
   ReminderSettings? _settings;
   bool _notifyNewTwins = true;
+  bool _notifyMeetups = true;
   bool? _allowed;
 
   NotificationService get _notifications =>
@@ -39,6 +40,9 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
     super.initState();
     ReminderSettings.load().then((s) {
       if (mounted) setState(() => _settings = s);
+    });
+    MessagingService().notifyMeetups().then((v) {
+      if (mounted) setState(() => _notifyMeetups = v);
     });
     MessagingService().notifyNewTwins().then((v) {
       if (mounted) setState(() => _notifyNewTwins = v);
@@ -206,6 +210,22 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
               await MessagingService().setNotifyNewTwins(v);
             } catch (_) {
               if (mounted) setState(() => _notifyNewTwins = !v);
+            }
+          },
+        ),
+        const Divider(),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: const Icon(Icons.celebration_outlined),
+          title: Text(l10n.translate('meetupsSetting')),
+          subtitle: Text(l10n.translate('meetupsSettingDesc')),
+          value: _notifyMeetups,
+          onChanged: (v) async {
+            setState(() => _notifyMeetups = v);
+            try {
+              await MessagingService().setNotifyMeetups(v);
+            } catch (_) {
+              if (mounted) setState(() => _notifyMeetups = !v);
             }
           },
         ),

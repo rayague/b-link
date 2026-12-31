@@ -96,9 +96,11 @@ service cloud.firestore {
     }
 
     // ==================== RENCONTRES (EVENTS) ====================
-    // Rencontres entre jumeaux d'anniversaire d'une même ville. Visibles
-    // seulement des personnes nées le même jour ; organiser ou participer
-    // exige d'être dans l'annuaire public (Google, 16+, non masqué).
+    // Rencontres entre personnes au même cercle d'anniversaire : nées le
+    // même jour, à trois jours près ou le même mois (`audience` : les jours
+    // qui voient la rencontre). Dans une ville, ou en ligne. Organiser ou
+    // participer exige d'être dans l'annuaire public (Google, 16+, non
+    // masqué).
     function myBirthDayKey() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.birthDayKey;
     }
@@ -107,25 +109,68 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/public_profiles/$(request.auth.uid));
     }
 
+    // `audience` manque sur les rencontres créées par une ancienne version.
+    function isInAudience(event) {
+      return event.birthDayKey == myBirthDayKey()
+        || myBirthDayKey() in event.get('audience', []);
+    }
+
+    // 18 ans révolus, d'après la date de naissance du profil (AAAA-MM-JJ…).
+    function isAdult() {
+      let birth = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.birthDate;
+      return request.time.year() * 10000 + request.time.month() * 100 + request.time.day()
+        - (int(birth[0:4]) * 10000 + int(birth[5:7]) * 100 + int(birth[8:10])) >= 180000;
+    }
+
+    // Services d'appel connus, qui ne montrent pas le numéro de téléphone.
+    // Même liste dans lib/services/meetup_service.dart (CallLink).
+    function isCallLink(link) {
+      return link is string && link.matches(
+        '^https://(meet[.]google[.]com|([a-z0-9-]+[.])?zoom[.]us|teams[.]microsoft[.]com|teams[.]live[.]com|meet[.]jit[.]si)/[!-~]{3,400}$');
+    }
+
     function eventPath(eventId) {
       return /databases/$(database)/documents/events/$(eventId);
     }
 
     match /events/{eventId} {
-      allow get: if isRealUser() && resource.data.birthDayKey == myBirthDayKey();
+      allow get: if isRealUser() && isInAudience(resource.data);
       allow list: if isRealUser()
         && request.query.limit <= 50
         && resource.data.birthDayKey == myBirthDayKey();
+      allow list: if isRealUser()
+        && request.query.limit <= 50
+        && myBirthDayKey() in resource.data.audience;
 
       allow create: if isRealUser() && isInDirectory()
         && request.resource.data.keys().hasOnly([
              'creatorUid', 'creatorName', 'title', 'description', 'placeHint',
              'birthDayKey', 'cityKey', 'startsAt', 'maxAttendees',
-             'attendeeCount', 'cancelled', 'createdAt'])
+             'attendeeCount', 'cancelled', 'createdAt', 'audience',
+             'countryCode', 'cityName', 'online', 'adultsOnly', 'theme'])
         && request.resource.data.creatorUid == request.auth.uid
         && request.resource.data.birthDayKey == myBirthDayKey()
-        && request.resource.data.cityKey is string
-        && request.resource.data.cityKey.matches('^[A-Z]{2}:[a-z0-9 ]{1,80}$')
+        // Sur place : une ville. En ligne : un lien, rangé à part.
+        && (request.resource.data.get('online', false) == true
+          ? (!('cityKey' in request.resource.data)
+             && !('countryCode' in request.resource.data)
+             && existsAfter(/databases/$(database)/documents/events/$(eventId)/private/access))
+          : (request.resource.data.cityKey is string
+             && request.resource.data.cityKey.matches('^[A-Z]{2}:[a-z0-9 ]{1,80}$')
+             && (!('countryCode' in request.resource.data)
+                 || request.resource.data.countryCode == request.resource.data.cityKey[0:2])))
+        && request.resource.data.get('online', false) is bool
+        && (request.resource.data.get('cityName', null) == null
+            || (request.resource.data.cityName is string
+                && request.resource.data.cityName.size() <= 80))
+        && (!('audience' in request.resource.data)
+            || (request.resource.data.audience is list
+                && request.resource.data.audience.size() <= 40
+                && myBirthDayKey() in request.resource.data.audience))
+        && request.resource.data.get('adultsOnly', false) is bool
+        && (request.resource.data.get('adultsOnly', false) == false || isAdult())
+        && request.resource.data.get('theme', 'cake') in
+             ['drink', 'cake', 'coffee', 'picnic', 'karaoke', 'sport', 'movie', 'game', 'hello']
         && request.resource.data.title is string
         && request.resource.data.title.size() >= 3
         && request.resource.data.title.size() <= 80
@@ -168,10 +213,11 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.creatorUid) || isAdmin();
 
       match /attendees/{attendeeId} {
-        allow read: if isRealUser() && get(eventPath(eventId)).data.birthDayKey == myBirthDayKey();
+        allow read: if isRealUser() && isInAudience(get(eventPath(eventId)).data);
         allow create: if isOwner(attendeeId) && isRealUser() && isInDirectory()
-          && get(eventPath(eventId)).data.birthDayKey == myBirthDayKey()
+          && isInAudience(get(eventPath(eventId)).data)
           && get(eventPath(eventId)).data.cancelled == false
+          && (get(eventPath(eventId)).data.get('adultsOnly', false) == false || isAdult())
           && request.resource.data.keys().hasOnly(['uid', 'name', 'joinedAt'])
           && request.resource.data.uid == attendeeId
           && request.resource.data.joinedAt == request.time
@@ -181,6 +227,19 @@ service cloud.firestore {
         allow delete: if isOwner(attendeeId)
           && getAfter(eventPath(eventId)).data.attendeeCount
                == get(eventPath(eventId)).data.attendeeCount - 1;
+      }
+
+      // Lien d'appel d'une rencontre en ligne : seulement pour
+      // l'organisateur et les inscrits.
+      match /private/access {
+        allow get: if isRealUser()
+          && (get(eventPath(eventId)).data.creatorUid == request.auth.uid
+            || exists(/databases/$(database)/documents/events/$(eventId)/attendees/$(request.auth.uid)));
+        allow create, update: if isRealUser()
+          && getAfter(eventPath(eventId)).data.creatorUid == request.auth.uid
+          && getAfter(eventPath(eventId)).data.online == true
+          && request.resource.data.keys().hasOnly(['link'])
+          && isCallLink(request.resource.data.link);
       }
     }
 

@@ -440,6 +440,103 @@ test('suppression par l\'organisateur ou un admin seulement', async () => {
   await assertSucceeds(deleteDoc(doc(google('alice'), 'events/e1')));
 });
 
+// ---------- cercle élargi, en ligne, 18 ans et plus ----------
+
+const WIDE = ['10-11', '10-12', '10-13', '10-14', '10-15', '10-16', '10-17', '10-30'];
+const wide = (creator, extra = {}) => eventData(creator, {
+  audience: WIDE, countryCode: 'FR', cityName: 'Lyon', online: false,
+  adultsOnly: false, theme: 'cake', ...extra,
+});
+const onlineEvent = (creator, extra = {}) => {
+  const { cityKey, countryCode, cityName, ...rest } = wide(creator, { online: true, placeHint: 'Google Meet', });
+  return { ...rest, ...extra };
+};
+const MEET = 'https://meet.google.com/abc-defg-hij';
+const born = (years, days = 0) => {
+  const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - years); d.setUTCDate(d.getUTCDate() + days);
+  return `${d.toISOString().slice(0, 10)}T00:00:00.000`;
+};
+
+async function seedCircle(events = {}) {
+  await seedTwins();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'users/bob'), { birthDayKey: '10-14', birthDate: born(30) });
+    await setDoc(doc(db, 'users/nina'), { birthDayKey: '10-30', birthDate: born(18) });
+    await setDoc(doc(db, 'users/teo'), { birthDayKey: '10-16', birthDate: born(18, 1) });
+    for (const uid of ['nina', 'teo']) await setDoc(doc(db, `public_profiles/${uid}`), publicProfile(uid));
+    for (const [id, data] of Object.entries(events)) {
+      await setDoc(doc(db, `events/${id}`), { ...data, createdAt: Timestamp.now() });
+      if (data.online) await setDoc(doc(db, `events/${id}/private/access`), { link: MEET });
+    }
+  });
+}
+const createOnline = (uid, id, link = MEET, extra = {}) => {
+  const db = google(uid);
+  const b = writeBatch(db);
+  b.set(doc(db, `events/${id}`), onlineEvent(uid, extra));
+  if (link !== null) b.set(doc(db, `events/${id}/private/access`), { link });
+  return b.commit();
+};
+
+test('cercle : même mois et jours voisins voient et rejoignent, les autres non', async () => {
+  await seedCircle({ w1: wide('alice') });
+  await assertSucceeds(getDoc(doc(google('nina'), 'events/w1')));
+  await assertFails(getDoc(doc(google('carol'), 'events/w1')));
+  for (const [field, value] of [['cityKey', 'FR:lyon'], ['countryCode', 'FR'], ['online', true]]) {
+    const q = (uid, key) => query(collection(google(uid), 'events'),
+      where('audience', 'array-contains', key), where(field, '==', value), limit(50));
+    await assertSucceeds(getDocs(q('nina', '10-30')));
+    await assertFails(getDocs(q('carol', '10-30'))); // le jour de quelqu'un d'autre
+  }
+  await assertSucceeds(join('nina', 'w1'));
+  await assertFails(join('carol', 'w1'));
+});
+
+test('création élargie : champs vérifiés', async () => {
+  await seedCircle();
+  const put = (id, extra) => setDoc(doc(google('bob'), `events/${id}`), wide('bob', extra));
+  await assertSucceeds(put('ok', {}));
+  await assertFails(put('k1', { audience: ['03-02'] })); // sans son propre jour
+  await assertFails(put('k2', { audience: Array.from({ length: 41 }, (_, i) => (i ? `x${i}` : '10-14')) }));
+  await assertFails(put('k3', { countryCode: 'BJ' })); // pas le pays de la ville
+  await assertFails(put('k4', { theme: 'autre' }));
+  await assertFails(put('k5', { adultsOnly: 'oui' }));
+  await assertFails(put('k6', { cityName: 'x'.repeat(81) }));
+});
+
+test('en ligne : lien obligatoire, service connu, sans ville', async () => {
+  await seedCircle();
+  await assertSucceeds(createOnline('bob', 'o1'));
+  await assertSucceeds(createOnline('bob', 'o2', 'https://us05web.zoom.us/j/123456789?pwd=aBc.1'));
+  await assertFails(createOnline('bob', 'o3', null));
+  for (const bad of ['http://meet.google.com/abc-defg-hij', 'https://evil.com/meet.google.com/abc',
+    'https://meet.google.com.evil.com/abc', 'https://call.whatsapp.com/video/abc', 'https://meet.google.com/a b c']) {
+    await assertFails(createOnline('bob', 'o4', bad));
+  }
+  await assertFails(createOnline('bob', 'o5', MEET, { cityKey: 'FR:lyon' }));
+});
+
+test('lien d\'appel : seulement l\'organisateur et les inscrits', async () => {
+  await seedCircle({ on: onlineEvent('alice') });
+  const read = (uid) => getDoc(doc(google(uid), 'events/on/private/access'));
+  await assertSucceeds(read('alice'));
+  await assertFails(read('nina'));
+  await assertSucceeds(join('nina', 'on'));
+  await assertSucceeds(read('nina'));
+  await assertFails(setDoc(doc(google('nina'), 'events/on/private/access'), { link: MEET }));
+});
+
+test('18 ans et plus : vérifié par le serveur, à un jour près', async () => {
+  await seedCircle({ ad: { ...wide('alice', { adultsOnly: true }), maxAttendees: 9 } });
+  await assertSucceeds(join('nina', 'ad')); // 18 ans aujourd'hui
+  await assertFails(join('teo', 'ad')); // 18 ans demain
+  await assertFails(join('erin', 'ad')); // date inconnue
+  await assertSucceeds(setDoc(doc(google('bob'), 'events/a1'), wide('bob', { adultsOnly: true })));
+  await assertFails(setDoc(doc(google('teo'), 'events/a2'), wide('teo', { birthDayKey: '10-16', adultsOnly: true })));
+  await assertSucceeds(setDoc(doc(google('teo'), 'events/a3'), wide('teo', { birthDayKey: '10-16' })));
+});
+
 // ---------- vœux d'anniversaire ----------
 
 const year = new Date().getUTCFullYear();

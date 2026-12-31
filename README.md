@@ -52,7 +52,7 @@ français et en anglais, thèmes clair et sombre.
 | **Mon jour** | Ce que votre date a d'unique, les **personnalités nées le même jour** (Wikipédia), une carte à partager. |
 | **Votre signe** | Un portrait détaillé : vos dons, l'amour, l'amitié, le travail, vos affinités. |
 | **Constellation** | Chaque jour de l'année est une étoile, d'autant plus brillante que des membres y sont nés : jours les plus fêtés, homonymes, prénoms les plus portés. |
-| **Rencontres** | Entre jumeaux d'une même ville, avec des conseils de sécurité. |
+| **Rencontres** | Votre **cercle d'anniversaire** en relief (même jour, même semaine, même mois), dans votre ville, votre pays ou **en ligne**. Des idées prêtes à lancer, une notification quand une rencontre s'organise près de vous, le choix « ouvert à tous » ou « 18 ans et plus », et un rappel de sécurité avant chaque inscription. |
 
 ### Confiance
 
@@ -168,7 +168,7 @@ index, Storage, Functions et site. À savoir :
 | `public_profiles/{uid}` | Projection publique : seulement les champs que la personne montre. |
 | `wishes/{uid}/received/{expéditeur}_{année}` | Vœux reçus : message prédéfini, un par expéditeur et par an, lisibles par le seul destinataire. |
 | `wishes/{uid}` | Numéros des messages déjà reçus dans l'année, écrit par le serveur. |
-| `events/{id}` (+ `attendees`) | Rencontres entre jumeaux d'une même ville. |
+| `events/{id}` (+ `attendees`) | Rencontres d'un même cercle d'anniversaire ; `private/access` : lien d'appel, réservé aux inscrits. |
 | `reports/{id}`, `moderation/{uid}` | Signalements et décisions de modération. |
 | `app_stats/constellation` | Agrégats anonymes : naissances par jour, prénoms et noms portés par au moins 3 profils. |
 | `admins/{uid}` | Rôles admin, créés côté serveur. |

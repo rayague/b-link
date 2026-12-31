@@ -9,6 +9,7 @@ const { getMessaging } = require('firebase-admin/messaging');
 const { getStorage } = require('firebase-admin/storage');
 const { shouldAutoHide, REPORT_THRESHOLD } = require('./moderation');
 const { shouldNotifyTwin, twinMessage, wishMessage, usedWishes, INVALID_TOKEN_CODES } = require('./twins');
+const { closeness, shouldNotifyMeetup, meetupMessage, MAX_RECIPIENTS } = require('./meetups');
 const { aggregate } = require('./constellation');
 
 initializeApp();
@@ -259,12 +260,90 @@ exports.onPublicProfileCreated = functions.firestore
   });
 
 /**
- * Rencontre supprimée : ses participations (sous-collection) aussi.
+ * Rencontre créée : prévient les membres de l'annuaire qui peuvent la
+ * rejoindre. Sur place : ceux de la même ville et du même cercle
+ * d'anniversaire (à trois jours près, ou même mois). En ligne : ceux nés à
+ * trois jours près, partout. Règles dans meetups.js ; une personne qui a
+ * bloqué l'organisateur n'est jamais prévenue.
+ */
+exports.onEventCreated = functions.firestore
+  .document('events/{eventId}')
+  .onCreate(async (snap, context) => {
+    const event = snap.data() || {};
+    const { birthDayKey, audience } = event;
+    if (typeof birthDayKey !== 'string' || !Array.isArray(audience)) return null;
+    const profiles = db.collection('public_profiles');
+    const week = audience.filter((k) => ['day', 'week'].includes(closeness(birthDayKey, k)));
+    if (week.length === 0) return null;
+    const month = birthDayKey.slice(0, 2);
+    // Les plus proches d'abord : ce sont eux qui restent si l'on plafonne.
+    const queries = event.online === true
+      ? [profiles.where('birthDayKey', '==', birthDayKey),
+        profiles.where('birthDayKey', 'in', week.slice(0, 10))]
+      : typeof event.cityKey === 'string'
+        ? [profiles.where('cityKey', '==', event.cityKey).where('birthDayKey', 'in', week.slice(0, 10)),
+          profiles.where('cityKey', '==', event.cityKey)
+            .where('birthDayKey', '>=', `${month}-01`).where('birthDayKey', '<=', `${month}-31`)]
+        : [];
+    const uids = new Set();
+    for (const q of queries) {
+      const found = await q.limit(MAX_RECIPIENTS).select().get();
+      for (const d of found.docs) if (uids.size < MAX_RECIPIENTS) uids.add(d.id);
+    }
+    uids.delete(event.creatorUid);
+    if (uids.size === 0) return null;
+
+    const now = Date.now();
+    const users = await db.getAll(...[...uids].map((uid) => db.collection('users').doc(uid)));
+    // Un envoi groupé par texte (langue et proximité).
+    const groups = new Map();
+    await Promise.all(users.map(async (doc) => {
+      if (!doc.exists || !shouldNotifyMeetup({ ...doc.data(), uid: doc.id }, event, now)) return;
+      const [blocked, devices] = await Promise.all([
+        doc.ref.collection('blocks').doc(event.creatorUid).get(),
+        doc.ref.collection('devices').get(),
+      ]);
+      if (blocked.exists) return;
+      const near = closeness(birthDayKey, doc.get('birthDayKey'));
+      for (const d of devices.docs) {
+        const key = `${d.get('locale') === 'fr' ? 'fr' : 'en'}|${near}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push({ token: d.id, user: doc.ref });
+      }
+    }));
+
+    const reached = new Map();
+    for (const [key, targets] of groups) {
+      const [lang, near] = key.split('|');
+      for (let i = 0; i < targets.length; i += 500) {
+        const chunk = targets.slice(i, i + 500);
+        const res = await getMessaging().sendEachForMulticast({
+          tokens: chunk.map((t) => t.token),
+          notification: meetupMessage(lang, near, event.online === true),
+          data: { type: 'meetup', eventId: context.params.eventId },
+          android: { priority: 'high' },
+        });
+        res.responses.forEach((r, j) => {
+          const { token, user } = chunk[j];
+          if (r.success) reached.set(user.path, user);
+          else if (r.error && INVALID_TOKEN_CODES.has(r.error.code)) {
+            user.collection('devices').doc(token).delete().catch(() => {});
+          }
+        });
+      }
+    }
+    await Promise.all([...reached.values()].map((user) =>
+      user.set({ lastMeetupNotifiedAt: serverTimestamp() }, { merge: true })));
+    return null;
+  });
+
+/**
+ * Rencontre supprimée : ses participations et son lien d'appel aussi.
  */
 exports.onEventDeleted = functions.firestore
   .document('events/{eventId}')
   .onDelete(async (snap) => {
-    await db.recursiveDelete(snap.ref.collection('attendees'));
+    await db.recursiveDelete(snap.ref);
     return null;
   });
 

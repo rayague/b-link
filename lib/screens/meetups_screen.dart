@@ -1,582 +1,579 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/user_profile.dart';
 import '../providers/profile_provider.dart';
+import '../services/circle_service.dart';
 import '../services/meetup_service.dart';
 import '../services/safety_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/birth_circle.dart';
 import '../utils/city.dart';
+import '../utils/meetup_idea.dart';
+import '../widgets/meetups/circle_orbit.dart';
+import '../widgets/meetups/meetup_card.dart';
+import '../widgets/profile_avatar.dart';
 import '../widgets/ui/components.dart';
 import '../widgets/ui/glass.dart';
+import '../widgets/ui/reveal.dart';
+import 'meetup_detail_screen.dart';
+import 'meetup_form_screen.dart';
 
-/// Rencontres entre jumeaux d'anniversaire de la même ville.
-class MeetupsScreen extends StatefulWidget {
-  static const routeName = '/meetups';
-  const MeetupsScreen({super.key});
-
-  @override
-  State<MeetupsScreen> createState() => _MeetupsScreenState();
-}
+export '../widgets/meetups/meetup_card.dart' show SafetyTipsCard;
 
 /// Peut organiser / rejoindre : présent dans l'annuaire public (16+, non
 /// masqué), comme l'exigent les règles Firestore.
 bool canTakePart(ProfileProvider p) =>
     (p.profile?.shouldBePublished ?? false) && !p.hiddenByModeration;
 
-String formatMeetupDate(BuildContext context, DateTime at) {
-  final locale = AppLocalizations.of(context).locale.languageCode;
-  return DateFormat.yMMMMEEEEd(locale).add_jm().format(at);
+bool isAdultProfile(UserProfile? p) =>
+    p != null && UserProfile.ageOn(p.birthDate, DateTime.now()) >= 18;
+
+/// Rencontres du cercle d'anniversaire : même jour, même semaine, même mois ;
+/// dans sa ville, son pays ou en ligne. L'écran s'ouvre sur le lieu le plus
+/// proche où il se passe quelque chose.
+class MeetupsScreen extends StatefulWidget {
+  static const routeName = '/meetups';
+
+  /// Remplaçables dans les tests.
+  final MeetupService? service;
+  final CircleService? circle;
+  final SafetyService? safety;
+  const MeetupsScreen({super.key, this.service, this.circle, this.safety});
+
+  @override
+  State<MeetupsScreen> createState() => _MeetupsScreenState();
 }
 
 class _MeetupsScreenState extends State<MeetupsScreen> {
-  final _service = MeetupService();
-  Future<List<Meetup>>? _future;
+  late final _service = widget.service ?? MeetupService();
+  late final _circle = widget.circle ?? CircleService();
+  Future<Map<MeetupPlace, List<Meetup>>>? _future;
+  final _people = <MeetupPlace, CirclePeople>{};
+  final _asked = <MeetupPlace>{};
 
-  String? _dayKey(UserProfile? p) =>
-      p == null ? null : UserProfile.dayKeyOf(p.birthDate);
-  String? _cityKey(UserProfile? p) => cityKey(p?.countryCode, p?.birthCity);
+  /// null tant que l'on n'a pas choisi : le meilleur lieu est pris d'office.
+  MeetupPlace? _chosen;
+  Closeness? _focus;
 
-  void _reload() {
-    final p = context.read<ProfileProvider>().profile;
-    final day = _dayKey(p), city = _cityKey(p);
-    setState(() {
-      _future = day == null || city == null
-          ? Future.value(const <Meetup>[])
-          : _service.upcoming(birthDayKey: day, cityKey: city);
-    });
-  }
+  static String? _cityKey(UserProfile? p) =>
+      cityKey(p?.countryCode, p?.birthCity);
+  static String? _country(UserProfile? p) =>
+      UserProfile.isValidCountryCode(p?.countryCode) ? p!.countryCode : null;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_future == null) _reload();
+    _future ??= _load();
+  }
+
+  Future<Map<MeetupPlace, List<Meetup>>> _load() async {
+    final p = context.read<ProfileProvider>().profile;
+    if (p == null) return const {};
+    final adult = isAdultProfile(p);
+    final blockedLater = (widget.safety ?? SafetyService()).blockedUids();
+    final lists = await Future.wait([
+      for (final place in MeetupPlace.values)
+        _service.upcoming(place,
+            birthDayKey: UserProfile.dayKeyOf(p.birthDate),
+            cityKey: _cityKey(p),
+            countryCode: _country(p)),
+    ]);
+    final blocked = await blockedLater;
+    final result = {
+      for (final (i, place) in MeetupPlace.values.indexed)
+        place: [
+          for (final m in lists[i])
+            if (!blocked.contains(m.creatorUid) && (adult || !m.adultsOnly)) m,
+        ],
+    };
+    if (mounted) _loadPeople(_chosen ?? _best(p, result));
+    return result;
+  }
+
+  void _reload() => setState(() {
+        _future = _load();
+      });
+
+  /// Le lieu le plus proche où une rencontre existe ; à défaut, le plus
+  /// proche que l'on connaisse.
+  static MeetupPlace _best(
+      UserProfile? p, Map<MeetupPlace, List<Meetup>> found) {
+    for (final place in MeetupPlace.values) {
+      if (found[place]?.isNotEmpty ?? false) return place;
+    }
+    if (_cityKey(p) != null) return MeetupPlace.city;
+    return _country(p) != null ? MeetupPlace.country : MeetupPlace.online;
+  }
+
+  Future<void> _loadPeople(MeetupPlace place) async {
+    final p = context.read<ProfileProvider>().profile;
+    if (p == null || !_asked.add(place)) return;
+    try {
+      final found = await _circle.people(place,
+          birthDate: p.birthDate,
+          cityKey: _cityKey(p),
+          countryCode: _country(p));
+      if (mounted) setState(() => _people[place] = found);
+    } catch (e) {
+      // Décor : sans réseau, l'anneau reste vide et l'écran fonctionne.
+      _asked.remove(place);
+      debugPrint('Cercle indisponible: $e');
+    }
+  }
+
+  void _choose(MeetupPlace place) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _chosen = place;
+      _focus = null;
+    });
+    _loadPeople(place);
+  }
+
+  Future<void> _organize(MeetupPlace place, [MeetupIdea? idea]) async {
+    final created = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) => MeetupFormScreen(
+            idea: idea,
+            online: idea?.online ?? place == MeetupPlace.online,
+            service: widget.service)));
+    if (created == true && mounted) _reload();
+  }
+
+  Future<void> _openMeetup(Meetup m) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) =>
+            MeetupDetailScreen(meetupId: m.id, service: widget.service)));
+    if (mounted) _reload();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
     final profileProv = context.watch<ProfileProvider>();
-    final city = _cityKey(profileProv.profile);
+    final me = profileProv.profile;
     final eligible = canTakePart(profileProv);
-    final padding = AppScaffold.pagePadding(context, bottom: 96);
+    final padding = AppScaffold.pagePadding(context, top: 0, bottom: 96);
 
-    return AppScaffold(
-      title: Text(l10n.translate('meetupsTitle')),
-      floatingActionButton: city != null && eligible
-          ? FloatingActionButton.extended(
-              icon: const Icon(Icons.add_rounded),
-              label: Text(l10n.translate('organizeMeetup')),
-              onPressed: () async {
-                final created = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(builder: (_) => const MeetupFormScreen()));
-                if (created == true) _reload();
-              },
-            )
-          : null,
-      body: RefreshIndicator(
-        edgeOffset: padding.top,
-        onRefresh: () async {
-          _reload();
-          await _future;
-        },
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: padding,
-          children: [
-            Text(l10n.translate('meetupsIntro'),
-                style: t.bodyLarge?.copyWith(color: c.onSurfaceVariant)),
-            const SizedBox(height: Space.l),
-            if (city == null)
-              NoticeCard(
-                  icon: Icons.location_city_outlined,
-                  text: l10n.translate('setCityHint'))
-            else if (!eligible)
-              NoticeCard(
-                  icon: Icons.public_rounded,
-                  text: l10n.translate('meetupsNeedPublic')),
-            if (city != null)
-              FutureBuilder<List<Meetup>>(
-                future: _future,
-                builder: (context, snap) {
-                  if (snap.connectionState != ConnectionState.done) {
-                    return const Padding(
-                      padding: EdgeInsets.all(Space.xxl),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  if (snap.hasError) {
-                    return Padding(
-                      padding: const EdgeInsets.only(top: Space.s),
-                      child: GlassCard(child: LoadError(onRetry: _reload)),
-                    );
-                  }
-                  final meetups = snap.data ?? const <Meetup>[];
-                  if (meetups.isEmpty) {
-                    return Padding(
-                      padding: const EdgeInsets.only(top: Space.s),
-                      child: GlassCard(
-                        child: EmptyState(
-                          icon: Icons.celebration_outlined,
-                          title: l10n.translate('noMeetups'),
-                        ),
-                      ),
-                    );
-                  }
-                  return Column(
-                    children: [
-                      for (final m in meetups) ...[
-                        const SizedBox(height: Space.s),
-                        GlassCard(
-                          onTap: () async {
-                            await Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) =>
-                                    MeetupDetailScreen(meetupId: m.id)));
-                            _reload();
-                          },
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const IconBadge(Icons.celebration_outlined,
-                                  tone: Tone.accent),
-                              const SizedBox(width: Space.m),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(m.title, style: t.titleSmall),
-                                    const SizedBox(height: 2),
-                                    Text(formatMeetupDate(context, m.startsAt),
-                                        style: t.bodySmall),
-                                    Text(m.placeHint, style: t.bodySmall),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: Space.s),
-                              Pill('${m.attendeeCount}/${m.maxAttendees}',
-                                  icon: Icons.people_outline_rounded),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
-          ],
+    return FutureBuilder<Map<MeetupPlace, List<Meetup>>>(
+      future: _future,
+      builder: (context, snap) {
+        final found = snap.data ?? const <MeetupPlace, List<Meetup>>{};
+        final loading = snap.connectionState != ConnectionState.done;
+        final place = _chosen ?? _best(me, found);
+        final people = _people[place];
+        return AppScaffold(
+          title: Text(l10n.translate('meetupsTitle')),
+          floatingActionButton: eligible
+              ? FloatingActionButton.extended(
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(l10n.translate('organizeMeetup')),
+                  onPressed: () => _organize(place),
+                )
+              : null,
+          body: RefreshIndicator(
+            edgeOffset: padding.top,
+            onRefresh: () async {
+              _asked.clear();
+              _reload();
+              await _future?.then((_) {}, onError: (_) {});
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: padding,
+              children: [
+                _Bleed(
+                  child: CircleOrbit(
+                    height: 256,
+                    focus: _focus,
+                    people: people?.people ?? const [],
+                    me: _Me(profile: me),
+                  ),
+                ),
+                _Headline(
+                    place: place,
+                    people: people,
+                    city: me?.birthCity?.trim() ?? ''),
+                const SizedBox(height: Space.m),
+                _Rings(
+                  people: people?.people ?? const [],
+                  focus: _focus,
+                  onFocus: (c) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _focus = _focus == c ? null : c);
+                  },
+                ),
+                const SizedBox(height: Space.l),
+                _PlaceBar(
+                  selected: place,
+                  counts: {
+                    for (final e in found.entries) e.key: e.value.length,
+                  },
+                  onSelect: _choose,
+                ),
+                const SizedBox(height: Space.l),
+                if (!eligible) ...[
+                  _ProfileHint(
+                      icon: Icons.public_rounded,
+                      text: l10n.translate('meetupsNeedPublic')),
+                  const SizedBox(height: Space.s),
+                ],
+                ..._content(context, snap, loading, place, found, me, eligible),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _content(
+      BuildContext context,
+      AsyncSnapshot<Map<MeetupPlace, List<Meetup>>> snap,
+      bool loading,
+      MeetupPlace place,
+      Map<MeetupPlace, List<Meetup>> found,
+      UserProfile? me,
+      bool eligible) {
+    final l10n = AppLocalizations.of(context);
+    if (loading && !snap.hasData) {
+      return const [
+        Padding(
+          padding: EdgeInsets.all(Space.xxl),
+          child: Center(child: CircularProgressIndicator()),
         ),
+      ];
+    }
+    if (snap.hasError) {
+      return [GlassCard(child: LoadError(onRetry: _reload))];
+    }
+    if (place == MeetupPlace.city && _cityKey(me) == null ||
+        place == MeetupPlace.country && _country(me) == null) {
+      return [
+        _ProfileHint(
+            icon: Icons.location_city_outlined,
+            text: l10n.translate('meetupsSetPlace')),
+      ];
+    }
+    final mine = me == null ? '' : UserProfile.dayKeyOf(me.birthDate);
+    final all = [
+      for (final m in found[place] ?? const <Meetup>[])
+        (m, BirthCircle.between(mine, m.birthDayKey) ?? Closeness.month),
+    ];
+    final shown = [
+      for (final e in all)
+        if (_focus == null || e.$2 == _focus) e,
+    ];
+    final ideas = MeetupIdea.suggestions(
+        online: place == MeetupPlace.online, adult: isAdultProfile(me));
+    var i = 0;
+    return [
+      for (final c in Closeness.values)
+        if (shown.any((e) => e.$2 == c)) ...[
+          SectionHeader(l10n.translate('circleTitle_${c.name}')),
+          for (final (m, _) in shown.where((e) => e.$2 == c)) ...[
+            Reveal(
+              key: ValueKey(m.id),
+              index: i,
+              child: MeetupCard(
+                  meetup: m,
+                  closeness: c,
+                  phase: (i++) * 0.23,
+                  onTap: () => _openMeetup(m)),
+            ),
+            const SizedBox(height: Space.m),
+          ],
+        ],
+      if (shown.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: Space.s, bottom: Space.xs),
+          child: Text(l10n.translate('noMeetups_${place.name}'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge),
+        ),
+      if (eligible) ...[
+        SectionHeader(l10n.translate(
+            shown.isEmpty ? 'meetupIdeasFirst' : 'meetupIdeasMore')),
+        MeetupIdeas(ideas: ideas, onPick: (idea) => _organize(place, idea)),
+      ],
+    ];
+  }
+}
+
+/// Va jusqu'aux bords de l'écran malgré la marge de la liste.
+class _Bleed extends StatelessWidget {
+  final Widget child;
+  const _Bleed({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return LayoutBuilder(
+      builder: (_, box) => SizedBox(
+        height: 256,
+        child: OverflowBox(
+            minWidth: width, maxWidth: width, child: child),
       ),
     );
   }
 }
 
-/// Conseils affichés sur chaque rencontre : rencontrer des inconnus.
-class SafetyTipsCard extends StatelessWidget {
-  const SafetyTipsCard({super.key});
+/// Soi, au centre du cercle.
+class _Me extends StatelessWidget {
+  final UserProfile? profile;
+  const _Me({required this.profile});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Glass.of(context).backdrop,
+        boxShadow: [
+          BoxShadow(
+              color: c.secondary.withValues(alpha: 0.45), blurRadius: 26),
+        ],
+      ),
+      child: ProfileAvatar(
+        uid: profile?.uid,
+        name: profile?.name ?? '',
+        showPhoto: profile?.hasPhoto ?? false,
+        avatar: profile?.avatar,
+        size: 78,
+        animated: true,
+      ),
+    );
+  }
+}
+
+/// « 38 personnes fêtent leur anniversaire autour du vôtre à Cotonou ».
+class _Headline extends StatelessWidget {
+  final MeetupPlace place;
+  final CirclePeople? people;
+  final String city;
+  const _Headline(
+      {required this.place, required this.people, required this.city});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    return GlassCard(
-      tint: c.secondary,
+    final n = people?.people.length ?? 0;
+    final where = switch (place) {
+      MeetupPlace.city => l10n.translate('inYourCity').replaceAll('{city}',
+          city.isEmpty ? l10n.translate('myCity').toLowerCase() : city),
+      MeetupPlace.country => l10n.translate('inYourCountry'),
+      MeetupPlace.online => l10n.translate('inTheWorld'),
+    };
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 350),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        key: ValueKey((place, n)),
         children: [
-          Row(children: [
-            Icon(Icons.shield_outlined, color: c.secondary, size: 20),
-            const SizedBox(width: Space.s),
-            Expanded(
-                child: Text(l10n.translate('safetyTitle'), style: t.titleSmall)),
-          ]),
-          const SizedBox(height: Space.s),
-          for (final key in const [
-            'safetyPublicPlace',
-            'safetyTellSomeone',
-            'safetyNoAddress',
-            'safetyReport',
-          ])
-            Padding(
-              padding: const EdgeInsets.only(top: Space.xs),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('·  ', style: t.bodyMedium),
-                  Expanded(child: Text(l10n.translate(key), style: t.bodyMedium)),
-                ],
-              ),
+          if (n > 0) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CountUp(n, style: t.displaySmall),
+                if (people!.more) Text('+', style: t.displaySmall),
+              ],
             ),
+            Text('${l10n.plural('circleCount', n)} $where',
+                textAlign: TextAlign.center,
+                style: t.bodyLarge?.copyWith(color: c.onSurfaceVariant)),
+          ] else
+            Text(l10n.translate('meetupsIntro'),
+                textAlign: TextAlign.center,
+                style: t.bodyLarge?.copyWith(color: c.onSurfaceVariant)),
         ],
       ),
     );
   }
 }
 
-/// Formulaire « Organiser une rencontre ».
-class MeetupFormScreen extends StatefulWidget {
-  const MeetupFormScreen({super.key});
-
-  @override
-  State<MeetupFormScreen> createState() => _MeetupFormScreenState();
-}
-
-class _MeetupFormScreenState extends State<MeetupFormScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _title = TextEditingController();
-  final _place = TextEditingController();
-  final _description = TextEditingController();
-  DateTime _startsAt = DateTime.now().add(const Duration(days: 7));
-  int _max = 6;
-  bool _saving = false;
-
-  @override
-  void dispose() {
-    _title.dispose();
-    _place.dispose();
-    _description.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final date = await showDatePicker(
-      context: context,
-      initialDate: _startsAt,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
-    );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-        context: context, initialTime: TimeOfDay.fromDateTime(_startsAt));
-    if (time == null) return;
-    setState(() => _startsAt =
-        DateTime(date.year, date.month, date.day, time.hour, time.minute));
-  }
-
-  Future<void> _submit() async {
-    final l10n = AppLocalizations.of(context);
-    if (!_formKey.currentState!.validate()) return;
-    if (!_startsAt.isAfter(DateTime.now())) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.translate('meetupDateInPast'))));
-      return;
-    }
-    final p = context.read<ProfileProvider>().profile!;
-    setState(() => _saving = true);
-    try {
-      await MeetupService().create(
-        title: _title.text,
-        description: _description.text,
-        placeHint: _place.text,
-        birthDayKey: UserProfile.dayKeyOf(p.birthDate),
-        cityKey: cityKey(p.countryCode, p.birthCity)!,
-        startsAt: _startsAt,
-        maxAttendees: _max,
-        creatorName: p.publicName ? p.name : null,
-      );
-      if (mounted) Navigator.of(context).pop(true);
-    } catch (e) {
-      debugPrint('❌ Création de rencontre: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.translate('actionFailed'))));
-        setState(() => _saving = false);
-      }
-    }
-  }
+/// Les trois anneaux, à toucher pour s'en approcher et filtrer la liste.
+class _Rings extends StatelessWidget {
+  final List<CirclePerson> people;
+  final Closeness? focus;
+  final void Function(Closeness) onFocus;
+  const _Rings(
+      {required this.people, required this.focus, required this.onFocus});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    String? required(String? v, int min, int max) {
-      final s = v?.trim() ?? '';
-      if (s.length < min) return l10n.translate('fieldTooShort');
-      if (s.length > max) return l10n.translate('fieldTooLong');
-      return null;
-    }
-
-    return AppScaffold(
-      title: Text(l10n.translate('organizeMeetup')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: AppScaffold.pagePadding(context),
-          children: [
-            const SafetyTipsCard(),
-            const SizedBox(height: Space.m),
-            GlassCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextFormField(
-                    controller: _title,
-                    maxLength: 80,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                        labelText: l10n.translate('meetupTitleField'),
-                        prefixIcon: const Icon(Icons.title_rounded)),
-                    validator: (v) => required(v, 3, 80),
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final c in Closeness.values)
+          () {
+            final color = CircleOrbit.colorOf(context, c);
+            final on = focus == c;
+            final n = people.where((p) => p.closeness == c).length;
+            final label = l10n.translate('circle_${c.name}');
+            return Semantics(
+              button: true,
+              selected: on,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: () => onFocus(c),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  constraints: const BoxConstraints(minHeight: 40),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 9, vertical: Space.s),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(99),
+                    color: color.withValues(alpha: on ? 0.2 : 0.07),
+                    border: Border.all(
+                        color: color.withValues(alpha: on ? 0.9 : 0.25)),
                   ),
-                  const SizedBox(height: Space.xs),
-                  TextFormField(
-                    controller: _place,
-                    maxLength: 100,
-                    decoration: InputDecoration(
-                        labelText: l10n.translate('meetupPlaceField'),
-                        helperText: l10n.translate('meetupPlaceHelp'),
-                        helperMaxLines: 2,
-                        prefixIcon: const Icon(Icons.place_outlined)),
-                    validator: (v) => required(v, 2, 100),
-                  ),
-                  const SizedBox(height: Space.s),
-                  PickerField(
-                    label: l10n.translate('meetupDateField'),
-                    icon: Icons.event_outlined,
-                    value: formatMeetupDate(context, _startsAt),
-                    onTap: _pickDate,
-                  ),
-                  const SizedBox(height: Space.l),
-                  Text('${l10n.translate('meetupMaxAttendees')} : $_max',
-                      style: t.bodyMedium),
-                  Slider(
-                    value: _max.toDouble(),
-                    min: 2,
-                    max: 20,
-                    divisions: 18,
-                    label: '$_max',
-                    onChanged: (v) => setState(() => _max = v.round()),
-                  ),
-                  TextFormField(
-                    controller: _description,
-                    maxLength: 500,
-                    maxLines: 4,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                        labelText: l10n.translate('meetupDescriptionField'),
-                        alignLabelWithHint: true),
-                  ),
-                ],
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                            shape: BoxShape.circle, color: color)),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(n == 0 ? label : '$label · $n',
+                          style: t.labelSmall?.copyWith(
+                              color: color,
+                              letterSpacing: 0,
+                              fontWeight: FontWeight.w700)),
+                    ),
+                  ]),
+                ),
               ),
-            ),
-            const SizedBox(height: Space.xl),
-            FilledButton(
-              onPressed: _saving ? null : _submit,
-              child: _saving
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(l10n.translate('organizeMeetup')),
-            ),
-          ],
-        ),
-      ),
+            );
+          }(),
+      ],
     );
   }
 }
 
-/// Détail d'une rencontre : participants, inscription, sécurité.
-class MeetupDetailScreen extends StatefulWidget {
-  final String meetupId;
-  const MeetupDetailScreen({super.key, required this.meetupId});
+/// Ma ville / Mon pays / En ligne, avec une pastille qui glisse.
+class _PlaceBar extends StatelessWidget {
+  final MeetupPlace selected;
+  final Map<MeetupPlace, int> counts;
+  final void Function(MeetupPlace) onSelect;
+  const _PlaceBar(
+      {required this.selected, required this.counts, required this.onSelect});
 
   @override
-  State<MeetupDetailScreen> createState() => _MeetupDetailScreenState();
-}
-
-class _MeetupDetailScreenState extends State<MeetupDetailScreen> {
-  final _service = MeetupService();
-  late Future<(Meetup?, List<MeetupAttendee>, bool)> _future = _load();
-  bool _busy = false;
-
-  Future<(Meetup?, List<MeetupAttendee>, bool)> _load() async => (
-        await _service.get(widget.meetupId),
-        await _service.attendees(widget.meetupId),
-        await _service.isAttending(widget.meetupId),
-      );
-
-  Future<void> _run(Future<void> Function() action) async {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    try {
-      await action();
-    } catch (e) {
-      debugPrint('❌ Rencontre: $e');
-      messenger.showSnackBar(
-          SnackBar(content: Text(l10n.translate('actionFailed'))));
-    }
-    if (mounted) {
-      setState(() {
-        _busy = false;
-        _future = _load();
-      });
-    }
-  }
-
-  Future<void> _confirmCancel(Meetup meetup) async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.translate('cancelMeetup')),
-        content: Text(l10n.translate('cancelMeetupConfirm')),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(l10n.translate('back'))),
-          TextButton(
-            style: TextButton.styleFrom(
-                foregroundColor: Theme.of(ctx).colorScheme.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.translate('cancelMeetup')),
+    final t = Theme.of(context).textTheme;
+    final c = Theme.of(context).colorScheme;
+    const icons = [
+      Icons.location_city_rounded,
+      Icons.flag_outlined,
+      Icons.videocam_outlined,
+    ];
+    const keys = ['myCity', 'myCountry', 'meetupOnline'];
+    return GlassCard(
+      padding: const EdgeInsets.all(4),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: AnimatedAlign(
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.easeOutBack,
+              alignment: Alignment(selected.index - 1.0, 0),
+              child: FractionallySizedBox(
+                widthFactor: 1 / 3,
+                heightFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                      color: c.primary,
+                      borderRadius: BorderRadius.circular(Radii.card - 5)),
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (final (i, place) in MeetupPlace.values.indexed)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: place == selected,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(Radii.card - 5),
+                      onTap: () => onSelect(place),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 9, horizontal: 4),
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 220),
+                          style: t.labelMedium!.copyWith(
+                              color: place == selected
+                                  ? c.onPrimary
+                                  : c.onSurfaceVariant,
+                              fontWeight: FontWeight.w700),
+                          child: Column(children: [
+                            Icon(icons[i],
+                                size: 20,
+                                color: place == selected
+                                    ? c.onPrimary
+                                    : c.onSurfaceVariant),
+                            const SizedBox(height: 3),
+                            Text(
+                                (counts[place] ?? 0) == 0
+                                    ? l10n.translate(keys[i])
+                                    : '${l10n.translate(keys[i])} · ${counts[place]}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
     );
-    if (ok == true) await _run(() => _service.cancel(meetup.id));
   }
+}
+
+/// Ce qui manque au profil pour participer, avec le raccourci pour le régler.
+class _ProfileHint extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _ProfileHint({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final profileProv = context.watch<ProfileProvider>();
-    final me = profileProv.profile;
-
-    return AppScaffold(
-      title: Text(l10n.translate('meetupsTitle')),
-      body: FutureBuilder<(Meetup?, List<MeetupAttendee>, bool)>(
-        future: _future,
-        builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final (meetup, attendees, attending) =
-              snap.data ?? (null, const <MeetupAttendee>[], false);
-          if (meetup == null) {
-            return Center(
-              child: EmptyState(
-                  icon: Icons.event_busy_outlined,
-                  title: l10n.translate('meetupGone')),
-            );
-          }
-          final isCreator = me?.uid == meetup.creatorUid;
-          return ListView(
-            padding: AppScaffold.pagePadding(context),
-            children: [
-              GlassCard(
-                padding: const EdgeInsets.all(Space.xl),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(meetup.title, style: t.headlineSmall),
-                    if (meetup.cancelled) ...[
-                      const SizedBox(height: Space.s),
-                      Pill(l10n.translate('meetupCancelled'), tone: Tone.danger),
-                    ],
-                    const SizedBox(height: Space.m),
-                    InfoRow(
-                        icon: Icons.event_outlined,
-                        label: l10n.translate('meetupDateField'),
-                        value: formatMeetupDate(context, meetup.startsAt)),
-                    const CardDivider(),
-                    InfoRow(
-                        icon: Icons.place_outlined,
-                        label: l10n.translate('meetupPlaceField'),
-                        value: meetup.placeHint),
-                    const CardDivider(),
-                    InfoRow(
-                        icon: Icons.person_outline_rounded,
-                        label: l10n.translate('meetupOrganizer'),
-                        value: meetup.creatorName ??
-                            l10n.translate('anonymousProfile')),
-                    if (meetup.description.isNotEmpty) ...[
-                      const SizedBox(height: Space.m),
-                      Text(meetup.description,
-                          style:
-                              t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
-                    ],
-                  ],
-                ),
-              ),
-              SectionHeader('${l10n.translate('meetupAttendees')} '
-                  '(${meetup.attendeeCount}/${meetup.maxAttendees})'),
-              if (attendees.isNotEmpty)
-                GlassCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: Space.m, vertical: Space.s),
-                  child: Column(
-                    children: [
-                      for (final a in attendees)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          leading:
-                              InitialsAvatar(name: a.name ?? '?', size: 36),
-                          title:
-                              Text(a.name ?? l10n.translate('anonymousProfile')),
-                        ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: Space.l),
-              if (!meetup.cancelled && !isCreator && canTakePart(profileProv))
-                attending
-                    ? OutlinedButton.icon(
-                        onPressed: _busy
-                            ? null
-                            : () => _run(() => _service.leave(meetup.id)),
-                        icon: const Icon(Icons.logout_rounded),
-                        label: Text(l10n.translate('leaveMeetup')),
-                      )
-                    : FilledButton.icon(
-                        onPressed: _busy || meetup.isFull
-                            ? null
-                            : () => _run(() => _service.join(meetup.id,
-                                publicName: me!.publicName ? me.name : null)),
-                        icon: const Icon(Icons.how_to_reg_outlined),
-                        label: Text(l10n.translate(
-                            meetup.isFull ? 'meetupFull' : 'joinMeetup')),
-                      ),
-              if (isCreator && !meetup.cancelled)
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(foregroundColor: c.error),
-                  onPressed: _busy ? null : () => _confirmCancel(meetup),
-                  icon: const Icon(Icons.event_busy_outlined),
-                  label: Text(l10n.translate('cancelMeetup')),
-                ),
-              const SizedBox(height: Space.l),
-              const SafetyTipsCard(),
-              if (!isCreator) ...[
-                const SizedBox(height: Space.s),
-                TextButton.icon(
-                  style: TextButton.styleFrom(
-                      foregroundColor: c.onSurfaceVariant),
-                  onPressed: _busy
-                      ? null
-                      : () {
-                          final messenger = ScaffoldMessenger.of(context);
-                          _run(() async {
-                            await SafetyService()
-                                .report(meetup.creatorUid, 'inappropriate');
-                            messenger.showSnackBar(SnackBar(
-                                content: Text(l10n.translate('reportSent'))));
-                          });
-                        },
-                  icon: const Icon(Icons.flag_outlined, size: 18),
-                  label: Text(l10n.translate('reportOrganizer')),
-                ),
-              ],
-            ],
-          );
-        },
+    return GlassCard(
+      tint: c.primary,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, color: c.primary, size: 20),
+            const SizedBox(width: Space.m),
+            Expanded(
+                child:
+                    Text(text, style: Theme.of(context).textTheme.bodyMedium)),
+          ]),
+          const SizedBox(height: Space.m),
+          FilledButton.tonal(
+            onPressed: () => Navigator.of(context).pushNamed('/profile'),
+            child: Text(l10n.translate('completeMyProfile')),
+          ),
+        ],
       ),
     );
   }

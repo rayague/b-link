@@ -20,13 +20,22 @@ class MessagingService {
 
   static const typeNewTwin = 'new_twin';
   static const typeWish = 'wish';
+  static const typeMeetup = 'meetup';
+
+  /// Écran d'une rencontre précise : `/meetup/identifiant`.
+  static const meetupRoute = '/meetup/';
+  static final _eventId = RegExp(r'^[A-Za-z0-9]{1,64}$');
 
   /// Écran ouvert au toucher d'une notification, selon son type.
   static String? routeFor(Map<String, dynamic> data) => switch (data['type']) {
         typeNewTwin => '/same-day',
         typeWish => '/wishes',
+        typeMeetup => _meetupRouteOf(data['eventId']),
         _ => null,
       };
+
+  static String _meetupRouteOf(Object? id) =>
+      id is String && _eventId.hasMatch(id) ? '$meetupRoute$id' : '/meetups';
 
   String? _token;
   String _locale = 'en';
@@ -131,24 +140,34 @@ class MessagingService {
 
   /// Préférence "Me prévenir des nouveaux jumeaux" (activée par défaut),
   /// lue par la Cloud Function sur le document users/{uid}.
-  Future<bool> notifyNewTwins() async {
+  Future<bool> notifyNewTwins() => _preference('notifyNewTwins');
+
+  /// Préférence « Rencontres près de moi » (activée par défaut).
+  Future<bool> notifyMeetups() => _preference('notifyMeetups');
+
+  Future<bool> _preference(String field) async {
     final uid = _uid;
     if (uid == null) return true;
     try {
       final doc =
           await FirebaseFirestore.instance.collection('users').doc(uid).get();
-      return doc.data()?['notifyNewTwins'] != false;
+      return doc.data()?[field] != false;
     } catch (_) {
       return true;
     }
   }
 
-  Future<void> setNotifyNewTwins(bool enabled) async {
+  Future<void> setNotifyNewTwins(bool enabled) =>
+      _setPreference('notifyNewTwins', enabled);
+  Future<void> setNotifyMeetups(bool enabled) =>
+      _setPreference('notifyMeetups', enabled);
+
+  Future<void> _setPreference(String field, bool enabled) async {
     final uid = _uid;
     if (uid == null) return;
     await FirebaseFirestore.instance
         .collection('users')
         .doc(uid)
-        .set({'notifyNewTwins': enabled}, SetOptions(merge: true));
+        .set({field: enabled}, SetOptions(merge: true));
   }
 }

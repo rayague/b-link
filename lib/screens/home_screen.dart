@@ -13,6 +13,7 @@ import '../utils/birthday_labels.dart';
 import '../utils/relations.dart';
 import '../widgets/contact_avatar.dart';
 import '../widgets/countdown_ring.dart';
+import '../widgets/meetups/birthday_meetup_card.dart';
 import '../widgets/message_sheet.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/today_twins_section.dart';
@@ -142,6 +143,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     index: 1,
                     child: _StatsRow(contacts: contacts.contacts, now: now),
                   ),
+                  // À l'approche de son propre anniversaire.
+                  const BirthdayMeetupCard(),
                   // Rechargé quand le jour change.
                   TodayTwinsSection(key: ValueKey(DateUtils.dateOnly(now))),
                   if (listed.isNotEmpty) ...[

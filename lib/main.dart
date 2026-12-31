@@ -27,6 +27,7 @@ import 'screens/profile_registration_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/same_day_screen.dart';
 import 'screens/zodiac_screen.dart';
+import 'screens/meetup_detail_screen.dart';
 import 'screens/meetups_screen.dart';
 import 'screens/import_contacts_screen.dart';
 import 'screens/my_day_screen.dart';
@@ -256,6 +257,12 @@ class _EntryPointStatefulState extends State<EntryPointStateful>
 
   void _openRoute(String route) {
     if (!mounted) return;
+    if (route.startsWith(MessagingService.meetupRoute)) {
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => MeetupDetailScreen(
+              meetupId: route.substring(MessagingService.meetupRoute.length))));
+      return;
+    }
     Navigator.of(context).pushNamed(route);
   }
 
