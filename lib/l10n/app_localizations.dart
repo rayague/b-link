@@ -300,7 +300,6 @@ class AppLocalizations {
       // Authentication
       'login': 'Login',
       'signup': 'Sign up',
-      'welcomeBack': 'Welcome',
       'createAccount': 'Create your account',
       'loginSubtitle': 'Sign in to continue',
       'signupSubtitle': 'Join us now',
@@ -321,7 +320,6 @@ class AppLocalizations {
       'resetEmailSent': 'Password reset email sent. Check your inbox.',
       'emailNotFound': 'No account found with this email',
       'signInWithGoogle': 'Continue with Google',
-      'signInSubtitle': 'Sign in with your Google account to get started',
       'signInCancelled': 'Sign-in was cancelled. Please try again.',
       'authDisclaimer': 'By continuing, you accept our privacy policy.',
       'helloNoName': 'Hello',
@@ -365,7 +363,6 @@ class AppLocalizations {
       'deleteAccountDesc': 'Deletes your profile, contacts and data',
       'birthday': 'Birthday',
       'birthdayTwin': 'Birthday twin',
-      'authTagline': 'People born on your day, and the birthdays of those you love.',
       'signInFailed': 'Sign-in failed. Check your connection and try again.',
       'regIdentity': 'Identity',
       'regBirth': 'Birth',
@@ -796,6 +793,8 @@ class AppLocalizations {
       'notificationsSection': 'Notifications',
       'readMore': 'Read more',
       'birthTimeShort': 'Birth time',
+      'authSomewhere': 'Somewhere,',
+      'authSameDay': "someone shares\nyour birthday.",
     },
     'fr': {
       'relation_default': 'Général',
@@ -1068,7 +1067,6 @@ class AppLocalizations {
       // Authentication
       'login': 'Connexion',
       'signup': 'S\'inscrire',
-      'welcomeBack': 'Bienvenue',
       'createAccount': 'Créez votre compte',
       'loginSubtitle': 'Connectez-vous pour continuer',
       'signupSubtitle': 'Rejoignez-nous dès maintenant',
@@ -1090,7 +1088,6 @@ class AppLocalizations {
       'resetEmailSent': 'E-mail de réinitialisation envoyé. Vérifiez votre boîte de réception.',
       'emailNotFound': 'Aucun compte trouvé avec cet email',
       'signInWithGoogle': 'Continuer avec Google',
-      'signInSubtitle': 'Connectez-vous avec votre compte Google pour commencer',
       'signInCancelled': 'Connexion annulée. Veuillez réessayer.',
       'authDisclaimer': 'En continuant, vous acceptez notre politique de confidentialité.',
       // Same Day Screen
@@ -1160,7 +1157,6 @@ class AppLocalizations {
       'deleteAccountDesc': 'Supprime votre profil, vos contacts et vos données',
       'birthday': 'Anniversaire',
       'birthdayTwin': 'Jumeau d\'anniversaire',
-      'authTagline': 'Les personnes nées le même jour que vous, et les anniversaires de ceux que vous aimez.',
       'signInFailed': 'La connexion a échoué. Vérifiez votre réseau et réessayez.',
       'regIdentity': 'Identité',
       'regBirth': 'Naissance',
@@ -1591,6 +1587,8 @@ class AppLocalizations {
       'notificationsSection': 'Notifications',
       'readMore': 'Lire la suite',
       'birthTimeShort': 'Heure de naissance',
+      'authSomewhere': 'Quelque part,',
+      'authSameDay': "quelqu'un est né\nle même jour que vous.",
     },
   };
 
