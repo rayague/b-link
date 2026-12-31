@@ -79,26 +79,32 @@ class UserProfile {
       return false;
     }
 
+    // Une fiche publique est écrite par quelqu'un d'autre : un champ d'un
+    // type inattendu est ignoré, il ne doit pas empêcher de l'ouvrir.
+    String? text(String key) => map[key] is String ? map[key] as String : null;
+    final links = map['socialLinks'];
+
     return UserProfile(
-      uid: map['uid'] as String?,
-      name: map['name'] as String? ?? 'Anonymous',
-      givenName: map['givenName'] as String?,
-      familyName: map['familyName'] as String?,
+      uid: text('uid'),
+      name: text('name') ?? 'Anonymous',
+      givenName: text('givenName'),
+      familyName: text('familyName'),
       birthDate: _parseBirthDate(map),
-      birthTime: map['birthTime'] as String?,
-      timezone: map['timezone'] as String?,
-      zodiac: map['zodiac'] as String?,
-      birthplace: map['birthplace'] as String?,
-      birthCountry: map['birthCountry'] as String?,
-      birthCity: map['birthCity'] as String?,
-      countryCode: map['countryCode'] as String?,
-      socialLinks: map['socialLinks'] == null
+      birthTime: text('birthTime'),
+      timezone: text('timezone'),
+      zodiac: text('zodiac'),
+      birthplace: text('birthplace'),
+      birthCountry: text('birthCountry'),
+      birthCity: text('birthCity'),
+      countryCode: text('countryCode'),
+      socialLinks: links is! Map
           ? null
-          : Map<String, String>.from(map['socialLinks'] as Map),
-      bio: map['bio'] as String?,
-      lastSyncedAt: map['lastSyncedAt'] == null
-          ? null
-          : DateTime.tryParse(map['lastSyncedAt'] as String),
+          : {
+              for (final e in links.entries)
+                if (e.value is String) '${e.key}': e.value as String,
+            },
+      bio: text('bio'),
+      lastSyncedAt: DateTime.tryParse(text('lastSyncedAt') ?? ''),
       isPublic: toBool(map['isPublic']),
       publicName: toBool(map['publicName']),
       publicBirthDate: toBool(map['publicBirthDate']),
@@ -111,8 +117,8 @@ class UserProfile {
       publicCountry: toBool(map['publicCountry']),
       hasPhoto: toBool(map['hasPhoto']),
       publicPhoto: toBool(map['publicPhoto']),
-      avatar: map['avatar'] as String?,
-      birthDayKey: map['birthDayKey'] as String?,
+      avatar: text('avatar'),
+      birthDayKey: text('birthDayKey'),
     );
   }
 

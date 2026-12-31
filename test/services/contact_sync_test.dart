@@ -1,4 +1,5 @@
 import 'package:b_link/models/contact.dart';
+import 'package:b_link/models/user_profile.dart';
 import 'package:b_link/services/firebase_sync_service.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -61,5 +62,25 @@ void main() {
     final r = (await sync.getAllContacts())!;
     expect(r.contacts.single.name, 'Léa');
     expect(r.deleted, isEmpty);
+  });
+
+  test('one unreadable card does not block all the others', () async {
+    await sync.saveContact(lea());
+    await db.doc('users/me/contacts/broken').set({'name': 12, 'date': true});
+    final r = (await sync.getAllContacts())!;
+    expect(r.contacts.map((c) => c.name), ['Léa']);
+  });
+
+  test('a late profile never lands in the next account', () async {
+    final p = UserProfile(
+        uid: 'someone-else',
+        name: 'A',
+        birthDate: DateTime(1990, 5, 1),
+        isPublic: true);
+    await sync.publishPublicProfile(p);
+    expect((await db.collection('public_profiles').get()).docs, isEmpty);
+    p.uid = 'me';
+    await sync.publishPublicProfile(p);
+    expect((await db.doc('public_profiles/me').get()).exists, isTrue);
   });
 }

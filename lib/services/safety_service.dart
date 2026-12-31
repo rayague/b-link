@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -18,6 +20,18 @@ class BlockedProfile {
 ///   le compte entre appareils) avec une copie locale pour filtrer
 ///   l'annuaire immédiatement, même hors ligne.
 class SafetyService {
+  /// Hors ligne, une écriture Firestore est gardée par le SDK et ne « répond »
+  /// qu'au retour du réseau : passé ce délai, on n'attend plus.
+  static const ackTimeout = Duration(seconds: 6);
+
+  static Future<void> _queued(Future<Object?> write) async {
+    try {
+      await write.timeout(ackTimeout);
+    } on TimeoutException {
+      debugPrint('📴 Écriture envoyée au retour du réseau');
+    }
+  }
+
   static const reasons = ['spam', 'inappropriate', 'fake', 'minor', 'other'];
   static const _blockedKey = 'blocked_uids';
 
@@ -39,12 +53,12 @@ class SafetyService {
     final me = _me;
     if (me == null) throw StateError('Utilisateur non connecté');
     if (!reasons.contains(reason)) throw ArgumentError.value(reason);
-    await _db.collection('reports').add({
+    await _queued(_db.collection('reports').add({
       'reporterUid': me,
       'reportedUid': reportedUid,
       'reason': reason,
       'createdAt': FieldValue.serverTimestamp(),
-    });
+    }));
   }
 
   Future<Set<String>> _localUids() async {
@@ -67,7 +81,12 @@ class SafetyService {
       final remote = (await _blocks(me).get()).docs.map((d) => d.id).toSet();
       // Blocages faits hors ligne ou avant la synchronisation : les envoyer.
       for (final uid in local.difference(remote)) {
-        await _blocks(me).doc(uid).set({'blockedAt': FieldValue.serverTimestamp()});
+        // Sans attendre : l'annuaire et les rencontres dépendent de cette liste.
+        unawaited(_blocks(me)
+            .doc(uid)
+            .set({'blockedAt': FieldValue.serverTimestamp()}).catchError((e) {
+          debugPrint('⚠️ Blocage non synchronisé: $e');
+        }));
       }
       final all = {...local, ...remote};
       await _saveLocal(all);
@@ -83,10 +102,10 @@ class SafetyService {
     final me = _me;
     if (me == null) return;
     try {
-      await _blocks(me).doc(uid).set({
+      await _queued(_blocks(me).doc(uid).set({
         'name': ?name,
         'blockedAt': FieldValue.serverTimestamp(),
-      });
+      }));
     } catch (e) {
       debugPrint('⚠️ Blocage non synchronisé (réessayé plus tard): $e');
     }
@@ -96,7 +115,7 @@ class SafetyService {
     await _saveLocal({...await _localUids()}..remove(uid));
     final me = _me;
     if (me == null) return;
-    await _blocks(me).doc(uid).delete();
+    await _queued(_blocks(me).doc(uid).delete());
   }
 
   /// Liste détaillée pour l'écran "Profils bloqués".

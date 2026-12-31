@@ -18,6 +18,8 @@ class MessagingService {
   factory MessagingService() => _instance;
   MessagingService._internal();
 
+  static const _leaveTimeout = Duration(seconds: 4);
+
   static const typeNewTwin = 'new_twin';
   static const typeWish = 'wish';
   static const typeMeetup = 'meetup';
@@ -38,6 +40,10 @@ class MessagingService {
       id is String && _eventId.hasMatch(id) ? '$meetupRoute$id' : '/meetups';
 
   String? _token;
+
+  /// Faux après la déconnexion : le jeton neuf que Firebase peut créer juste
+  /// après ne doit pas être rattaché au compte qu'on quitte.
+  bool _active = false;
   String _locale = 'en';
   StreamSubscription<String>? _refreshSub;
   StreamSubscription<RemoteMessage>? _foregroundSub;
@@ -75,6 +81,7 @@ class MessagingService {
   Future<void> register(String locale) async {
     _locale = locale == 'fr' ? 'fr' : 'en';
     if (_uid == null) return;
+    _active = true;
     try {
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission(); // iOS (Android 13+ : déjà demandé)
@@ -82,9 +89,14 @@ class MessagingService {
       if (token != null) await _saveToken(token);
 
       _refreshSub ??= messaging.onTokenRefresh.listen((fresh) async {
+        if (!_active) return;
         final old = _token;
-        await _saveToken(fresh);
-        if (old != null && old != fresh) await _deviceRef(old)?.delete();
+        try {
+          await _saveToken(fresh);
+          if (old != null && old != fresh) await _deviceRef(old)?.delete();
+        } catch (e) {
+          debugPrint('⚠️ Nouveau jeton non enregistré: $e');
+        }
       });
 
       // App au premier plan : FCM n'affiche rien, on passe par une
@@ -127,10 +139,19 @@ class MessagingService {
   /// Déconnexion : cet appareil ne doit plus recevoir les notifications du
   /// compte (à appeler avant la déconnexion Firebase).
   Future<void> unregister() async {
+    _active = false;
     final token = _token;
     try {
-      if (token != null) await _deviceRef(token)?.delete();
-      await FirebaseMessaging.instance.deleteToken();
+      // Hors ligne, ces appels n'aboutissent pas : la déconnexion ne doit pas
+      // rester bloquée pour autant.
+      if (token != null) {
+        await _deviceRef(token)?.delete().timeout(_leaveTimeout);
+      }
+    } catch (e) {
+      debugPrint('⚠️ Appareil non retiré du compte: $e');
+    }
+    try {
+      await FirebaseMessaging.instance.deleteToken().timeout(_leaveTimeout);
     } catch (e) {
       debugPrint('⚠️ Désinscription des notifications: $e');
     } finally {

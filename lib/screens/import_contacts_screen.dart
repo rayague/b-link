@@ -28,7 +28,7 @@ class ImportContactsScreen extends StatefulWidget {
   State<ImportContactsScreen> createState() => _ImportContactsScreenState();
 }
 
-enum _Stage { asking, denied, blocked, loading, ready }
+enum _Stage { asking, denied, blocked, loading, failed, ready }
 
 class _ImportContactsScreenState extends State<ImportContactsScreen> {
   late final PhoneContactsService _service =
@@ -64,7 +64,14 @@ class _ImportContactsScreenState extends State<ImportContactsScreen> {
       return;
     }
     setState(() => _stage = _Stage.loading);
-    final all = await _service.load();
+    final List<PhoneContact> all;
+    try {
+      all = await _service.load();
+    } catch (e) {
+      debugPrint('❌ Lecture du carnet: $e');
+      if (mounted) setState(() => _stage = _Stage.failed);
+      return;
+    }
     if (!mounted) return;
     final existing = context.read<ContactProvider>().contacts;
     final fresh = PhoneContactsService.notImported(all, existing);
@@ -119,8 +126,17 @@ class _ImportContactsScreenState extends State<ImportContactsScreen> {
           ),
     ];
     setState(() => _importing = true);
-    final n = await context.read<ContactProvider>().addContacts(chosen,
-        locale: context.read<LocaleProvider>().locale.languageCode);
+    final int n;
+    try {
+      n = await context.read<ContactProvider>().addContacts(chosen,
+          locale: context.read<LocaleProvider>().locale.languageCode);
+    } catch (e) {
+      debugPrint('❌ Import du carnet: $e');
+      if (mounted) setState(() => _importing = false);
+      messenger.showSnackBar(
+          SnackBar(content: Text(l10n.translate('actionFailed'))));
+      return;
+    }
     navigator.pop(n);
     messenger.showSnackBar(SnackBar(
         content: Text(
@@ -148,6 +164,7 @@ class _ImportContactsScreenState extends State<ImportContactsScreen> {
       body: switch (_stage) {
         _Stage.asking || _Stage.loading =>
           const Center(child: CircularProgressIndicator()),
+        _Stage.failed => Center(child: LoadError(onRetry: _start)),
         _Stage.denied => Center(
             child: EmptyState(
               icon: Icons.contacts_outlined,

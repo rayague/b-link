@@ -359,7 +359,7 @@ test('requête par ville paginée autorisée', async () => {
 
 // ---------- rencontres entre jumeaux ----------
 
-const { writeBatch, Timestamp, increment, updateDoc } = require('firebase/firestore');
+const { writeBatch, runTransaction, Timestamp, increment, updateDoc } = require('firebase/firestore');
 
 const inOneWeek = () => Timestamp.fromMillis(Date.now() + 7 * 24 * 3600 * 1000);
 const eventData = (creator, extra = {}) => ({
@@ -452,6 +452,26 @@ test('inscription et désinscription en lot, compteur cohérent', async () => {
   b.delete(doc(db, 'events/e1/attendees/bob'));
   b.update(doc(db, 'events/e1'), { attendeeCount: increment(-1) });
   await assertSucceeds(b.commit());
+});
+
+// L'app écrit d'un seul bloc par transaction (meetup_service.dart).
+test('inscription, départ et annulation par transaction', async () => {
+  await seedTwins();
+  const db = google('bob');
+  const event = doc(db, 'events/e1'), me = doc(db, 'events/e1/attendees/bob');
+  await assertSucceeds(runTransaction(db, async (tx) => {
+    tx.set(me, { uid: 'bob', name: null, joinedAt: serverTimestamp() });
+    tx.update(event, { attendeeCount: increment(1) });
+  }));
+  await assertSucceeds(runTransaction(db, async (tx) => {
+    tx.delete(me);
+    tx.update(event, { attendeeCount: increment(-1) });
+  }));
+  await assertFails(runTransaction(db, async (tx) => { tx.update(event, { cancelled: true }); }));
+  const mine = google('alice');
+  await assertSucceeds(runTransaction(mine, async (tx) => {
+    tx.update(doc(mine, 'events/e1'), { cancelled: true });
+  }));
 });
 
 test('impossible de tricher sur le compteur ou de dépasser la capacité', async () => {

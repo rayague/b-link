@@ -155,6 +155,16 @@ class WishService {
   }
 
   /// Vœux reçus cette année, du plus récent au plus ancien.
+  /// Déconnexion : le compte suivant n'a encore souhaité à personne.
+  static Future<void> clearLocal() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in prefs.getKeys().toList()) {
+      if (key == _recentKey || key.startsWith('wish_sent_')) {
+        await prefs.remove(key);
+      }
+    }
+  }
+
   Future<List<Wish>> received() async {
     final uid = _uid;
     if (uid == null) return const [];

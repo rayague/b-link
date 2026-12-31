@@ -203,8 +203,7 @@ class MeetupService {
     if (me == null) throw StateError('Utilisateur non connecté');
     final online = callLink != null;
     final ref = _events.doc();
-    final batch = _db.batch();
-    batch.set(ref, {
+    final data = {
       'creatorUid': me,
       'creatorName': creatorName,
       'title': title.trim(),
@@ -225,11 +224,20 @@ class MeetupService {
       'attendeeCount': 0,
       'cancelled': false,
       'createdAt': FieldValue.serverTimestamp(),
+    };
+    await _now((tx) {
+      tx.set(ref, data);
+      if (online) tx.set(_access(ref.id), {'link': callLink});
     });
-    if (online) batch.set(_access(ref.id), {'link': callLink});
-    await batch.commit();
     return ref.id;
   }
+
+  /// Écritures d'un seul bloc, refusées tout de suite sans réseau. (Un lot
+  /// Firestore attendrait la connexion sans fin, puis partirait plus tard :
+  /// une inscription ou une annulation doit être sûre au moment du geste.)
+  Future<void> _now(void Function(Transaction tx) write) =>
+      _db.runTransaction((tx) async => write(tx),
+          timeout: const Duration(seconds: 15));
 
   static String _dayKey(DateTime d) =>
       '${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -270,30 +278,30 @@ class MeetupService {
     }
   }
 
-  /// Inscription : participation + compteur dans un même lot (exigé par
+  /// Inscription : participation + compteur d'un seul bloc (exigé par
   /// les règles, qui vérifient aussi la capacité et l'âge).
   Future<void> join(String eventId, {String? publicName}) async {
     final me = _me;
     if (me == null) throw StateError('Utilisateur non connecté');
-    final batch = _db.batch();
-    batch.set(_events.doc(eventId).collection('attendees').doc(me), {
-      'uid': me,
-      'name': publicName,
-      'joinedAt': FieldValue.serverTimestamp(),
-    });
-    batch.update(_events.doc(eventId), {'attendeeCount': FieldValue.increment(1)});
-    await batch.commit();
+    await _now((tx) => tx
+      ..set(_events.doc(eventId).collection('attendees').doc(me), {
+        'uid': me,
+        'name': publicName,
+        'joinedAt': FieldValue.serverTimestamp(),
+      })
+      ..update(
+          _events.doc(eventId), {'attendeeCount': FieldValue.increment(1)}));
   }
 
   Future<void> leave(String eventId) async {
     final me = _me;
     if (me == null) return;
-    final batch = _db.batch();
-    batch.delete(_events.doc(eventId).collection('attendees').doc(me));
-    batch.update(_events.doc(eventId), {'attendeeCount': FieldValue.increment(-1)});
-    await batch.commit();
+    await _now((tx) => tx
+      ..delete(_events.doc(eventId).collection('attendees').doc(me))
+      ..update(
+          _events.doc(eventId), {'attendeeCount': FieldValue.increment(-1)}));
   }
 
   Future<void> cancel(String eventId) =>
-      _events.doc(eventId).update({'cancelled': true});
+      _now((tx) => tx.update(_events.doc(eventId), {'cancelled': true}));
 }

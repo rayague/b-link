@@ -9,6 +9,7 @@ import '../services/messaging_service.dart';
 import '../services/photo_service.dart';
 import '../services/presence_service.dart';
 import '../services/safety_service.dart';
+import '../services/wish_service.dart';
 
 /// Actions de compte (écran Réglages).
 
@@ -71,6 +72,7 @@ Future<void> _clearLocalAndExit(BuildContext context) async {
   if (!context.mounted) return;
   await context.read<ProfileProvider>().reset();
   await SafetyService().clearLocalCache();
+  await WishService.clearLocal();
   PhotoService().clearCache();
   await PresenceService().reset();
   navigator.pushNamedAndRemoveUntil('/onboarding', (_) => false);

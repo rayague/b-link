@@ -223,12 +223,17 @@ class _EntryPointStatefulState extends State<EntryPointStateful>
       _ready = true;
       _unreachable = false;
     });
-    final loading =
-        contacts.loadContacts(locale: locale.locale.languageCode);
+    // Seulement les fiches de l'appareil : le compte et les rappels suivent
+    // en arrière-plan, sans retarder l'ouverture d'une notification touchée.
+    final loading = contacts.loadContacts(
+        locale: locale.locale.languageCode,
+        syncWithFirebase: false,
+        schedule: false);
     // RGPD : demander le consentement aux statistiques (une seule fois),
     // puis l'autorisation des notifications, l'une après l'autre.
     await askAnalyticsConsentIfNeeded(context);
     await loading;
+    unawaited(contacts.syncAndSchedule());
     if (!mounted) return;
     await NotificationService().requestPermission();
     if (!mounted) return;

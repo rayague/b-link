@@ -144,4 +144,24 @@ void main() {
     expect(p.birthDate.day, 29);
     expect(p.publicBirthDate, isFalse);
   });
+
+  test('a public card with unexpected types still opens', () {
+    final p = UserProfile.fromMap({
+      'uid': 'x',
+      'birthDayKey': '11-22',
+      'birthDate': 5,
+      'birthTime': 14,
+      'zodiac': ['?'],
+      'publicName': 'yes',
+      'socialLinks': {'x': 'https://x.com/a', 'bad': 3},
+    });
+    expect((p.birthDate.month, p.birthDate.day), (11, 22));
+    expect(p.birthTime, isNull);
+    expect(p.publicName, isFalse);
+    expect(p.socialLinks, {'x': 'https://x.com/a'});
+    expect(
+        UserProfile.fromMap({'birthDayKey': '01-02', 'socialLinks': 'no'})
+            .socialLinks,
+        isNull);
+  });
 }

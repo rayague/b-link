@@ -1,3 +1,9 @@
+import 'dart:async';
+
+import 'package:b_link/services/db_helper.dart';
+import 'package:b_link/services/firebase_sync_service.dart';
+import 'package:b_link/services/notification_service.dart';
+import 'package:b_link/services/reminder_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:b_link/providers/contact_provider.dart';
 import 'package:b_link/models/contact.dart';
@@ -62,7 +68,88 @@ class RecordingNotif extends FakeNotif {
   }
 }
 
+class SlowDB extends FakeDB implements DBHelper {
+  @override
+  Future<void> clearUserData() async => _rows.clear();
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class QuietNotif extends FakeNotif implements NotificationService {
+  @override
+  Future<void> scheduleBirthdayReminders(dynamic contact, String locale,
+          {ReminderSettings? settings}) =>
+      super.scheduleBirthdayReminders(contact, locale);
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+/// Un serveur qui répond quand le test le décide.
+class SlowRemote extends FirebaseSyncService {
+  final answers = <Completer<RemoteContacts?>>[];
+  @override
+  bool get isUserAuthenticated => true;
+  @override
+  Future<RemoteContacts?> getAllContacts() {
+    answers.add(Completer());
+    return answers.last.future;
+  }
+
+  @override
+  Future<void> saveContact(Contact contact) async {}
+  @override
+  Future<void> deleteContact(String uuid) async {}
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('signing out during a sync never brings the old contacts back',
+      () async {
+    final db = SlowDB(), notif = QuietNotif(), remote = SlowRemote();
+    final provider =
+        ContactProvider(db: db, notif: notif, firebaseSync: remote);
+    RemoteContacts of(String name) => RemoteContacts([
+          Contact(uuid: name, name: name, date: '1990-05-01', relation: 'FRIEND')
+        ], const {});
+
+    final first = provider.loadContacts();
+    await pumpEventQueue();
+    expect(provider.syncing, isTrue);
+
+    await provider.reset(); // déconnexion, réponse encore attendue
+    expect(provider.syncing, isFalse);
+
+    // Le compte suivant se synchronise sans attendre l'ancienne lecture.
+    final second = provider.loadContacts();
+    await pumpEventQueue();
+    expect(remote.answers, hasLength(2));
+
+    remote.answers[0].complete(of('Ancien'));
+    await first;
+    expect(await db.getContacts(), isEmpty);
+    expect(provider.syncing, isTrue); // celle du nouveau compte
+
+    remote.answers[1].complete(of('Nouveau'));
+    await second;
+    expect(provider.contacts.map((c) => c.name), ['Nouveau']);
+    expect(provider.syncing, isFalse);
+    expect(notif.scheduled, hasLength(1));
+  });
+
+  test('reminders are planned even if the server never answers', () async {
+    final db = SlowDB(), notif = QuietNotif();
+    await db.insertContact(
+        Contact(name: 'Bob', date: '1990-05-01', relation: 'FRIEND'));
+    final provider =
+        ContactProvider(db: db, notif: notif, firebaseSync: SlowRemote());
+    await provider.loadContacts(syncWithFirebase: false, schedule: false);
+    expect(provider.contacts, hasLength(1));
+    unawaited(provider.syncAndSchedule());
+    await pumpEventQueue();
+    expect(notif.scheduled, [1]);
+  });
+
   test('a reminder failure never leaves the loading overlay stuck', () async {
     final fakeDb = FakeDB();
     await fakeDb.insertContact(

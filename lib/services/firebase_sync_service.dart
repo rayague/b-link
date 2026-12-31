@@ -22,15 +22,20 @@ class RemoteContacts {
         deleted[uuid] = (data['updatedAt'] as num?)?.toInt() ?? 0;
         return;
       }
-      contacts.add(Contact.fromMap({
-        ...data,
-        'id': null, // l'ID local est propre à chaque appareil
-        // Une photo est un fichier d'un autre appareil ; un avatar, un code.
-        'imageUri': Avatar.isContactImage(data['imageUri']?.toString())
-            ? data['imageUri']
-            : null,
-        'uuid': uuid,
-      }));
+      try {
+        contacts.add(Contact.fromMap({
+          ...data,
+          'id': null, // l'ID local est propre à chaque appareil
+          // Une photo est un fichier d'un autre appareil ; un avatar, un code.
+          'imageUri': Avatar.isContactImage(data['imageUri']?.toString())
+              ? data['imageUri']
+              : null,
+          'uuid': uuid,
+        }));
+      } catch (e) {
+        // Une fiche illisible ne doit pas bloquer toutes les autres.
+        debugPrint('⚠️ Fiche ignorée ($uuid): $e');
+      }
     });
     return RemoteContacts(contacts, deleted);
   }
@@ -62,25 +67,27 @@ class FirebaseSyncService implements MessageTurnsRemote {
 
   /// Sauvegarder le profil utilisateur dans Firebase
   Future<void> saveUserProfile(UserProfile profile) async {
-    if (_userId == null) {
+    final uid = _userId;
+    if (uid == null) {
       debugPrint('⚠️ Impossible de sauvegarder: utilisateur non connecté');
       return;
     }
 
     try {
-      profile.uid ??= _userId;
+      profile.uid ??= uid;
       profile.birthDayKey = UserProfile.dayKeyOf(profile.birthDate);
       final data = profile.toJson();
-      data['userId'] = _userId;
+      data['userId'] = uid;
       data['lastUpdated'] = FieldValue.serverTimestamp();
       data['email'] = _auth.currentUser?.email;
 
+      final hidden = await isHiddenByModeration();
+      if (_userId != uid) return; // déconnecté entre-temps
       // Profil privé + projection publique écrits ensemble (atomique).
       final batch = _firestore.batch();
-      batch.set(_firestore.collection('users').doc(_userId), data,
+      batch.set(_firestore.collection('users').doc(uid), data,
           SetOptions(merge: true));
-      _writePublicProfile(batch, profile,
-          hiddenByModeration: await isHiddenByModeration());
+      _writePublicProfile(batch, uid, profile, hiddenByModeration: hidden);
       await batch.commit();
 
       // Les statistiques globales sont maintenues côté serveur (Cloud Function
@@ -100,8 +107,13 @@ class FirebaseSyncService implements MessageTurnsRemote {
   Future<bool> isHiddenByModeration() async {
     if (_userId == null) return false;
     try {
-      final doc =
-          await _firestore.collection('moderation').doc(_userId).get();
+      // Limité : l'enregistrement du profil attend cette réponse, et rien
+      // n'est mis en file par Firestore tant qu'elle n'est pas arrivée.
+      final doc = await _firestore
+          .collection('moderation')
+          .doc(_userId)
+          .get()
+          .timeout(const Duration(seconds: 4));
       return doc.exists && doc.data()?['hidden'] == true;
     } catch (e) {
       debugPrint('⚠️ Lecture modération: $e');
@@ -113,13 +125,13 @@ class FirebaseSyncService implements MessageTurnsRemote {
   /// utilisateurs. `set` sans merge : un champ décoché disparaît vraiment.
   /// Un profil masqué par la modération n'est jamais republié (les règles
   /// refuseraient tout le batch, y compris le profil privé).
-  void _writePublicProfile(WriteBatch batch, UserProfile profile,
+  void _writePublicProfile(WriteBatch batch, String uid, UserProfile profile,
       {required bool hiddenByModeration}) {
-    final ref = _firestore.collection('public_profiles').doc(_userId);
+    final ref = _firestore.collection('public_profiles').doc(uid);
     if (profile.shouldBePublished && !hiddenByModeration) {
       batch.set(ref, {
         ...profile.toPublicJson(),
-        'uid': _userId,
+        'uid': uid,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     } else {
@@ -130,11 +142,12 @@ class FirebaseSyncService implements MessageTurnsRemote {
   /// (Re)publie la projection publique, par ex. pour les profils créés avant
   /// l'introduction de `public_profiles`.
   Future<void> publishPublicProfile(UserProfile profile) async {
-    if (_userId == null) return;
+    final uid = _userId;
+    if (uid == null || (profile.uid ?? uid) != uid) return;
     final hidden = await isHiddenByModeration();
-    if (hidden) return; // rien à republier
+    if (hidden || _userId != uid) return; // rien à republier
     final batch = _firestore.batch();
-    _writePublicProfile(batch, profile, hiddenByModeration: false);
+    _writePublicProfile(batch, uid, profile, hiddenByModeration: false);
     await batch.commit();
   }
 

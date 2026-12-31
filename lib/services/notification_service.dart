@@ -74,7 +74,15 @@ class NotificationService {
   /// Prépare le plugin, les fuseaux et les canaux. Ne demande jamais
   /// l'autorisation : voir [requestPermission], appelé quand l'interface est
   /// prête à l'expliquer.
-  Future<void> init() async {
+  Future<void> init() => _starting ??= _init().whenComplete(() {
+        // Échec : le prochain appel réessaiera.
+        if (!_initialized) _starting = null;
+      });
+
+  /// Un seul démarrage, même demandé de deux endroits à la fois.
+  Future<void>? _starting;
+
+  Future<void> _init() async {
     if (_initialized) return;
     // Silhouette blanche : l'icône colorée de l'app s'affichait en carré
     // plein dans la barre d'état.

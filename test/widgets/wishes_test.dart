@@ -181,4 +181,18 @@ void main() {
       }
     });
   });
+
+  test('the next account on this phone has not wished anyone yet', () async {
+    SharedPreferences.setMockInitialValues({
+      'wish_sent_bob_${DateTime.now().toUtc().year}': true,
+      'wish_recent': ['3'],
+      'theme_mode': 'dark',
+    });
+    expect(await WishService().alreadySent('bob'), isTrue);
+    await WishService.clearLocal();
+    expect(await WishService().alreadySent('bob'), isFalse);
+    expect(await WishService().sentRecently(), isEmpty);
+    expect((await SharedPreferences.getInstance()).getString('theme_mode'),
+        'dark');
+  });
 }

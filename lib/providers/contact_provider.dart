@@ -18,6 +18,10 @@ class ContactProvider extends ChangeNotifier {
   bool _loading = false;
   bool _syncing = false;
   DateTime? _lastSync;
+
+  /// Change à chaque déconnexion : une lecture commencée avant ne doit plus
+  /// rien écrire (les fiches d'un compte reviendraient dans le suivant).
+  int _session = 0;
   DateTime _lastDay = _today();
 
   /// Langue des rappels, mémorisée pour les reprogrammations suivantes.
@@ -54,23 +58,34 @@ class ContactProvider extends ChangeNotifier {
       bool syncWithFirebase = true,
       bool schedule = true}) async {
     _locale = locale;
+    final session = _session;
     _loading = true;
     notifyListeners();
     // try/finally : une erreur ne doit jamais laisser l'indicateur de
     // chargement affiché indéfiniment.
     try {
       // Les contacts de l'appareil d'abord, affichés sans attendre le réseau.
-      _contacts = await _db.getContacts();
+      final List<Contact> found = await _db.getContacts();
+      if (session == _session) _contacts = found;
     } catch (e) {
       debugPrint('❌ Erreur chargement contacts: $e');
     } finally {
       _loading = false;
       notifyListeners();
     }
-    if (syncWithFirebase && _online) await _syncWithFirebase();
+    if (syncWithFirebase) await _syncWithFirebase();
 
     // Les rappels sont programmés après l'affichage : ils ne bloquent pas l'UI.
-    if (schedule) await _scheduleAll();
+    if (schedule && session == _session) await _scheduleAll();
+  }
+
+  /// La suite de [loadContacts] quand les fiches de l'appareil sont déjà
+  /// affichées : le compte, puis les rappels.
+  Future<void> syncAndSchedule() async {
+    final session = _session;
+    // Les rappels d'abord : le réseau peut ne jamais répondre.
+    await _scheduleAll();
+    if (session == _session) await _syncWithFirebase();
   }
 
   /// L'app revient au premier plan : le jour a pu changer (« Demain » devient
@@ -93,11 +108,12 @@ class ContactProvider extends ChangeNotifier {
   /// Une fiche a pu être ajoutée par la feuille d'ajout rapide, qui tourne à
   /// part (quick_add_sheet.dart).
   Future<void> _reloadIfChanged() async {
+    final session = _session;
     try {
       final now = List<Contact>.from(await _db.getContacts());
       String mark(List<Contact> l) =>
           [for (final c in l) '${c.id}:${c.updatedAt}'].join(',');
-      if (mark(now) == mark(_contacts)) return;
+      if (session != _session || mark(now) == mark(_contacts)) return;
       _contacts = now;
       notifyListeners();
     } catch (_) {
@@ -138,18 +154,24 @@ class ContactProvider extends ChangeNotifier {
   Future<void> _syncWithFirebase() async {
     if (!_online || _syncing) return;
 
+    final session = _session;
+    bool left() => session != _session;
     _syncing = true;
     notifyListeners();
 
     try {
       final remote = await _firebaseSync!.getAllContacts();
       if (remote == null) return; // hors ligne : rien de fiable à fusionner
+      if (left()) return;
       // Relu après l'attente réseau : une fiche a pu être ajoutée entre-temps.
       final local = List<Contact>.from(await _db.getContacts());
       final plan =
           planMerge(local, remote.contacts, deletedRemotely: remote.deleted);
 
+      if (left()) return;
+
       for (final gone in plan.deleteLocal) {
+        if (left()) return;
         await _db.deleteContact(gone.id!);
         await _notif.cancelBirthdayReminders(gone.id!);
         // Un doublon peut partager la photo de la fiche conservée.
@@ -161,14 +183,18 @@ class ContactProvider extends ChangeNotifier {
         }
       }
       for (final entry in plan.adoptUuid.entries) {
+        if (left()) return;
         await _db.setContactUuid(entry.key, entry.value);
       }
       for (final contact in plan.updateLocally) {
+        if (left()) return;
         await _db.updateContact(contact);
       }
       for (final contact in plan.insertLocally) {
+        if (left()) return;
         await _db.insertContact(contact);
       }
+      if (left()) return;
       for (final uuid in plan.deleteRemote) {
         unawaited(_firebaseSync.deleteContact(uuid));
       }
@@ -177,15 +203,20 @@ class ContactProvider extends ChangeNotifier {
       }
       _lastSync = DateTime.now();
       if (plan.changesLocal) {
-        _contacts = await _db.getContacts();
+        final List<Contact> merged = await _db.getContacts();
+        if (left()) return;
+        _contacts = merged;
         notifyListeners();
         await _scheduleAll();
       }
     } catch (e) {
       debugPrint('❌ Erreur synchronisation Firebase: $e');
     } finally {
-      _syncing = false;
-      notifyListeners();
+      // Après une déconnexion, l'indicateur appartient au compte suivant.
+      if (!left()) {
+        _syncing = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -399,6 +430,9 @@ class ContactProvider extends ChangeNotifier {
   /// Efface les contacts locaux et annule tous les rappels (déconnexion), pour
   /// que le compte suivant sur cet appareil ne récupère rien du précédent.
   Future<void> reset() async {
+    _session++;
+    _syncing = false;
+    _contacts = [];
     try {
       await _notif.cancelAll();
     } catch (e) {
@@ -406,7 +440,6 @@ class ContactProvider extends ChangeNotifier {
     }
     await _db.clearUserData();
     await ContactPhotoStore().clear();
-    _contacts = [];
     _lastSync = null;
     unawaited(HomeWidgetService().update(const [], _locale));
     notifyListeners();
