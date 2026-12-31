@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
+import '../utils/quiet_logs.dart';
 import '../firebase_options.dart';
 import '../l10n/app_localizations.dart';
 import '../models/contact.dart';
@@ -28,6 +29,7 @@ import '../widgets/emoji3d.dart';
 
 /// Lance la feuille d'ajout rapide, seule, par-dessus l'app en cours.
 void runQuickAdd() {
+  silenceLogsInRelease();
   WidgetsFlutterBinding.ensureInitialized();
   Future<QuickAddRequest> prepare() async {
     final request = QuickAddRequest.read();

@@ -11,16 +11,32 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Comptes anonymes exclus de l'annuaire public (limite l'aspiration).
+    // Seule connexion proposée par l'app : Google. Un compte anonyme, ou créé
+    // par mot de passe en appelant directement Firebase, n'accède à rien de
+    // ce que publient les autres.
     function isRealUser() {
       return isSignedIn()
-        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
-    // Un utilisateur est admin si un document admins/{uid} existe.
+    // Admin : un document admins/{uid} non désactivé, et une connexion
+    // Google (un mot de passe volé ne donne aucun droit).
     function isAdmin() {
-      return isSignedIn()
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isRealUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('isActive', true) == true;
+    }
+
+    // Texte facultatif, de longueur raisonnable.
+    function isShortText(data, field) {
+      return !(field in data) || (data[field] is string && data[field].size() <= 200);
+    }
+
+    // Le nom montré aux autres est forcément son nom public (ou aucun) : on
+    // ne peut pas se faire passer pour quelqu'un d'autre.
+    function isMyPublicName(name) {
+      return name == null
+        || name == get(/databases/$(database)/documents/public_profiles/$(request.auth.uid)).data.get('name', null);
     }
 
     // ==================== USERS (PRIVÉ) ====================
@@ -75,6 +91,11 @@ service cloud.firestore {
              'countryCode', 'publicCountry', 'publicPhoto', 'cityKey',
              'region', 'avatar'
            ])
+        && isShortText(request.resource.data, 'name')
+        && isShortText(request.resource.data, 'birthplace')
+        && isShortText(request.resource.data, 'birthCountry')
+        && isShortText(request.resource.data, 'birthCity')
+        && request.resource.data.get('socialLinks', {}).size() <= 20
         // Avatar 3D : un code « visage.carnation.fond », jamais une adresse.
         && (!('avatar' in request.resource.data)
             || request.resource.data.avatar.matches('^[a-z]+(-[wm])?[.][1-5][.][0-7]$'))
@@ -149,6 +170,7 @@ service cloud.firestore {
              'attendeeCount', 'cancelled', 'createdAt', 'audience',
              'countryCode', 'cityName', 'online', 'adultsOnly', 'theme'])
         && request.resource.data.creatorUid == request.auth.uid
+        && isMyPublicName(request.resource.data.get('creatorName', null))
         && request.resource.data.birthDayKey == myBirthDayKey()
         // Sur place : une ville. En ligne : un lien, rangé à part.
         && (request.resource.data.get('online', false) == true
@@ -220,6 +242,7 @@ service cloud.firestore {
           && (get(eventPath(eventId)).data.get('adultsOnly', false) == false || isAdult())
           && request.resource.data.keys().hasOnly(['uid', 'name', 'joinedAt'])
           && request.resource.data.uid == attendeeId
+          && isMyPublicName(request.resource.data.get('name', null))
           && request.resource.data.joinedAt == request.time
           // Le compteur doit être incrémenté dans le même lot.
           && getAfter(eventPath(eventId)).data.attendeeCount

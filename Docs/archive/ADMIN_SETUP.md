@@ -9,7 +9,7 @@
 
 3. **Remplissez:**
    ```
-   Email: rayague03@gmail.com
+   Email: [adresse retirée]
    Mot de passe: [RETIRÉ — mot de passe révoqué]
    ```
    ⚠️ **NOTEZ CE MOT DE PASSE!** C'est différent de votre mot de passe utilisateur normal.
@@ -32,7 +32,7 @@
 4. **Ajoutez ces champs:**
    ```
    uid (string): [L'UID copié]
-   email (string): rayague03@gmail.com
+   email (string): [adresse retirée]
    role (string): super_admin
    createdAt (string): 2025-11-17T10:00:00.000Z
    lastLogin (null): null
@@ -48,7 +48,7 @@
 
 3. **Connectez-vous avec:**
    ```
-   Email: rayague03@gmail.com
+   Email: [adresse retirée]
    Mot de passe: [RETIRÉ — mot de passe révoqué]
    ```
 
@@ -64,7 +64,7 @@
 
 ## 🔑 Credentials Admin
 
-**Email:** rayague03@gmail.com  
+**Email:** [adresse retirée]  
 **Mot de passe:** [RETIRÉ — mot de passe révoqué]
 
 ⚠️ **IMPORTANT:** Ce mot de passe est **DIFFÉRENT** de votre mot de passe utilisateur normal!

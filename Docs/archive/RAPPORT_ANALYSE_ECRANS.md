@@ -527,7 +527,7 @@ SON, DAUGHTER, SISTER, BROTHER, FRIEND, NEIGHBOR, BESTFRIEND, BOYFRIEND, GIRLFRI
 
 #### Fonctionnalités implémentées:
 - ✅ Vérification de l'autorisation admin
-  - Réservé à: rayague03@gmail.com
+  - Réservé à: [adresse retirée]
 - ✅ Statistiques globales:
   - Nombre total d'utilisateurs
   - Profils publics vs privés
@@ -557,7 +557,7 @@ SON, DAUGHTER, SISTER, BROTHER, FRIEND, NEIGHBOR, BESTFRIEND, BOYFRIEND, GIRLFRI
 - ✅ Interface d'initialisation du premier admin
 - ✅ Avertissement clair sur l'usage unique
 - ✅ Affichage des credentials:
-  - Email: rayague03@gmail.com
+  - Email: [adresse retirée]
   - Mot de passe: [RETIRÉ — mot de passe révoqué]
 - ✅ Bouton de création sécurisé
 - ✅ Indicateur de chargement

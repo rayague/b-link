@@ -73,7 +73,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
-b-link-3b2d5-firebase-adminsdk-fbsvc-eecbdb3897.json
+*firebase-adminsdk*.json
 
 # Admin credentials (NEVER commit!)
 ADMIN_CREDENTIALS.txt
@@ -83,8 +83,12 @@ ADMIN_CREDENTIALS.txt
 # Android release signing (NEVER commit!)
 **/key.properties
 *.jks
-*.keystore 
+*.keystore
 
 # Firestore rules tests
 /test_rules/node_modules/
 /web/node_modules/
+
+# Applications compilées (publiées dans les Releases GitHub)
+*.apk
+*.aab

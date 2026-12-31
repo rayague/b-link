@@ -9,8 +9,11 @@
          demande). L'ajout au carnet passe par l'éditeur du système, sans
          permission d'écriture. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Pas de copie des données de l'app (session, contacts) hors du
+         téléphone : contacts et profil reviennent avec le compte. -->
     <application
         android:label="B-Link"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:supportsRtl="true">
         <activity

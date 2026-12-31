@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../utils/quiet_logs.dart';
 import '../providers/locale_provider.dart';
 import 'db_helper.dart';
 import 'notification_service.dart';
@@ -43,6 +44,7 @@ Future<void> refreshReminders() async {
 // headless callback required by Android for Workmanager
 @pragma('vm:entry-point')
 void callbackDispatcher() {
+  silenceLogsInRelease();
   Workmanager().executeTask((task, inputData) async {
     try {
       await refreshReminders();

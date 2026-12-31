@@ -7,7 +7,7 @@
 
 #### Changements:
 - ✅ Import de `firebase_auth` ajouté
-- ✅ Bouton Admin affiché **uniquement** si email = `rayague03@gmail.com`
+- ✅ Bouton Admin affiché **uniquement** si email = `[adresse retirée]`
 - ✅ Méthode `_isAdminUser()` créée pour vérifier l'email
 
 #### Code ajouté:
@@ -18,14 +18,14 @@ bool _isAdminUser() {
   if (user == null) return false;
   
   // Vérifier si l'email correspond à l'administrateur
-  return user.email?.toLowerCase() == 'rayague03@gmail.com';
+  return user.email?.toLowerCase() == '[adresse retirée]';
 }
 ```
 
 #### Bouton Admin conditionnel:
 ```dart
 actions: [
-  // Bouton Admin - Visible uniquement pour rayague03@gmail.com
+  // Bouton Admin - Visible uniquement pour [adresse retirée]
   if (_isAdminUser())
     IconButton(
       icon: const Icon(Icons.admin_panel_settings, color: Colors.white),
@@ -64,7 +64,7 @@ void initState() {
 Future<void> _checkAuthorization() async {
   final user = FirebaseAuth.instance.currentUser;
   
-  if (user == null || user.email?.toLowerCase() != 'rayague03@gmail.com') {
+  if (user == null || user.email?.toLowerCase() != '[adresse retirée]') {
     setState(() {
       _isAuthorized = false;
       _loading = false;
@@ -111,7 +111,7 @@ service cloud.firestore {
     match /app_stats/global {
       // Seul l'admin peut lire
       allow read: if request.auth != null && 
-                     request.auth.token.email == 'rayague03@gmail.com';
+                     request.auth.token.email == '[adresse retirée]';
       allow write: if request.auth != null;
     }
     
@@ -120,7 +120,7 @@ service cloud.firestore {
       // L'admin peut tout lire
       allow read: if request.auth != null && 
                      (request.auth.uid == userId || 
-                      request.auth.token.email == 'rayague03@gmail.com');
+                      request.auth.token.email == '[adresse retirée]');
       // L'utilisateur peut écrire ses propres données
       allow write: if request.auth != null && request.auth.uid == userId;
     }
@@ -131,7 +131,7 @@ service cloud.firestore {
 ## 🧪 Tests de Sécurité
 
 ### Test 1: Utilisateur Normal
-1. Se connecter avec un email autre que `rayague03@gmail.com`
+1. Se connecter avec un email autre que `[adresse retirée]`
 2. Ouvrir l'écran Profil
 3. ✅ **Résultat attendu**: Bouton Admin **invisible**
 
@@ -141,7 +141,7 @@ service cloud.firestore {
 3. ✅ **Résultat attendu**: Écran "🔒 Accès Refusé" affiché
 
 ### Test 3: Administrateur
-1. Se connecter avec `rayague03@gmail.com`
+1. Se connecter avec `[adresse retirée]`
 2. Ouvrir l'écran Profil
 3. ✅ **Résultat attendu**: Bouton Admin **visible**
 4. Cliquer sur le bouton Admin
@@ -188,7 +188,7 @@ Future<void> _checkAuthorization() async {
 ## 📱 Utilisation en Production
 
 ### Pour l'administrateur (vous):
-1. Se connecter avec `rayague03@gmail.com`
+1. Se connecter avec `[adresse retirée]`
 2. Le bouton **⚙️ Admin** apparaît en haut à droite du profil
 3. Cliquer pour voir:
    - Nombre total d'utilisateurs
@@ -216,7 +216,7 @@ bool _isAdminUser() {
   if (user == null) return false;
   
   // Vérifier email ET mot de passe custom
-  return user.email?.toLowerCase() == 'rayague03@gmail.com' &&
+  return user.email?.toLowerCase() == '[adresse retirée]' &&
          _checkAdminPassword();
 }
 ```
@@ -239,7 +239,7 @@ void _logAdminAccess() async {
 ```dart
 bool _isAdminUser() {
   final adminEmails = [
-    'rayague03@gmail.com',
+    '[adresse retirée]',
     'admin2@example.com',
     // Ajouter d'autres admins ici
   ];
@@ -253,4 +253,4 @@ bool _isAdminUser() {
 
 ---
 
-**🔒 L'interface d'administration est maintenant sécurisée et accessible uniquement par rayague03@gmail.com!**
+**🔒 L'interface d'administration est maintenant sécurisée et accessible uniquement par [adresse retirée]!**

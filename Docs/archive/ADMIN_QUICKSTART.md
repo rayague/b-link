@@ -34,7 +34,7 @@ L'écran affichera:
 ```
 Vous verrez:
 ✅ Premier admin créé avec succès!
-Email: rayague03@gmail.com
+Email: [adresse retirée]
 Mot de passe: [RETIRÉ — mot de passe révoqué]
 ```
 
@@ -42,7 +42,7 @@ Mot de passe: [RETIRÉ — mot de passe révoqué]
 ```
 1. Déconnectez-vous de votre compte actuel
 2. Connectez-vous avec:
-   - Email: rayague03@gmail.com
+   - Email: [adresse retirée]
    - Mot de passe: [RETIRÉ — mot de passe révoqué]
 3. Allez dans "Mon Profil"
 4. Le bouton ORANGE ⚙️ "Admin" apparaît!
@@ -58,7 +58,7 @@ Mot de passe: [RETIRÉ — mot de passe révoqué]
 ```json
 {
   "uid": "ABC123DEF456...",
-  "email": "rayague03@gmail.com",
+  "email": "[adresse retirée]",
   "passwordHash": "[hash retiré]",
   "role": "super_admin",
   "createdAt": "2025-11-17T14:30:00.000Z",
@@ -69,7 +69,7 @@ Mot de passe: [RETIRÉ — mot de passe révoqué]
 
 ### Tous les champs VISIBLES en clair:
 - ✅ `uid` - ID unique
-- ✅ `email` - rayague03@gmail.com
+- ✅ `email` - [adresse retirée]
 - ✅ `passwordHash` - Hash SHA-256 (inutilisable)
 - ✅ `role` - super_admin
 - ✅ `createdAt` - Date de création
@@ -81,7 +81,7 @@ Mot de passe: [RETIRÉ — mot de passe révoqué]
 ## 🔑 Identifiants Admin
 
 ```
-Email: rayague03@gmail.com
+Email: [adresse retirée]
 Mot de passe: [RETIRÉ — mot de passe révoqué]
 ```
 
@@ -203,7 +203,7 @@ Après avoir initialisé l'admin, vérifiez:
 
 - [ ] Document créé dans Firestore `admins/{uid}`
 - [ ] Compte existe dans Authentication
-- [ ] Connexion possible avec rayague03@gmail.com
+- [ ] Connexion possible avec [adresse retirée]
 - [ ] Bouton orange visible dans le profil
 - [ ] Accès à AdminStatsScreen fonctionnel
 - [ ] lastLogin mis à jour à chaque connexion
@@ -224,7 +224,7 @@ Après avoir initialisé l'admin, vérifiez:
 **Il suffit de:**
 1. Cliquer sur le bouton amber ⚙️
 2. Cliquer "Créer le Premier Admin"
-3. Se connecter avec rayague03@gmail.com
+3. Se connecter avec [adresse retirée]
 4. Profiter de l'espace admin!
 
 ---

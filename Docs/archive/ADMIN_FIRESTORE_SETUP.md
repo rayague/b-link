@@ -35,14 +35,14 @@
 ### Étape 3: Résultat
 
 L'application va automatiquement:
-- ✅ Créer un compte Firebase Auth: `rayague03@gmail.com`
+- ✅ Créer un compte Firebase Auth: `[adresse retirée]`
 - ✅ Générer le hash du mot de passe: `[RETIRÉ — mot de passe révoqué]`
 - ✅ Créer le document dans Firestore `admins/{uid}` avec:
 
 ```json
 {
   "uid": "ABC123...",
-  "email": "rayague03@gmail.com",
+  "email": "[adresse retirée]",
   "passwordHash": "[hash retiré]",
   "role": "super_admin",
   "createdAt": "2025-11-17T14:30:00.000Z",
@@ -55,7 +55,7 @@ L'application va automatiquement:
 
 ## 🔑 Identifiants Admin
 
-**Email:** `rayague03@gmail.com`  
+**Email:** `[adresse retirée]`  
 **Mot de passe:** `[RETIRÉ — mot de passe révoqué]`  
 **Rôle:** `super_admin`
 
@@ -146,11 +146,11 @@ Les règles empêchent:
    - Tous les champs sont visibles en clair (sauf passwordHash qui est hashé)
 
 2. **Dans Authentication:**
-   - Le compte `rayague03@gmail.com` existe
+   - Le compte `[adresse retirée]` existe
 
 3. **Dans l'application:**
    - Déconnectez-vous
-   - Connectez-vous avec: `rayague03@gmail.com` / `[RETIRÉ — mot de passe révoqué]`
+   - Connectez-vous avec: `[adresse retirée]` / `[RETIRÉ — mot de passe révoqué]`
    - Le bouton orange admin apparaît dans le profil
 
 ---
@@ -171,7 +171,7 @@ Ouvrez `lib/screens/home_screen.dart` et retirez le premier IconButton dans les 
 
 1. **Initialisez l'admin** avec le bouton amber
 2. **Vérifiez dans Firestore** que le document est créé
-3. **Testez la connexion** avec rayague03@gmail.com
+3. **Testez la connexion** avec [adresse retirée]
 4. **Retirez le bouton amber** de home_screen.dart
 5. **Déployez les règles Firestore** si nécessaire
 

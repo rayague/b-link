@@ -14,7 +14,7 @@ service firebase.storage {
     match /profile_photos/{userId}/photo.jpg {
       allow read: if request.auth != null && (
         request.auth.uid == userId
-        || (request.auth.token.firebase.sign_in_provider != 'anonymous'
+        || (request.auth.token.firebase.sign_in_provider == 'google.com'
             && firestore.exists(/databases/(default)/documents/public_profiles/$(userId))
             && firestore.get(/databases/(default)/documents/public_profiles/$(userId)).data.get('publicPhoto', false) == true)
       );

@@ -143,6 +143,32 @@ test('un tiers ne peut pas supprimer le profil public d’un autre', async () =>
   await assertFails(deleteDoc(doc(google('bob'), 'public_profiles/alice')));
 });
 
+// ---------- qui est connecté, et comment ----------
+
+const withPassword = (uid) =>
+  env.authenticatedContext(uid, { firebase: { sign_in_provider: 'password' } })
+    .firestore();
+
+test('un compte créé par mot de passe ne voit pas l\'annuaire', async () => {
+  await assertFails(getDoc(doc(withPassword('bob'), 'public_profiles/alice')));
+  await assertFails(getDoc(doc(anonymous('bob'), 'public_profiles/alice')));
+  await assertSucceeds(getDoc(doc(google('bob'), 'public_profiles/alice')));
+});
+
+test('admin : ni par mot de passe, ni une fois désactivé', async () => {
+  await assertFails(getDoc(doc(withPassword('boss'), 'users/alice')));
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), 'admins/boss'), { role: 'super_admin', isActive: false }));
+  await assertFails(getDoc(doc(google('boss'), 'users/alice')));
+});
+
+test('annuaire : pas de texte démesuré', async () => {
+  const mine = doc(google('alice'), 'public_profiles/alice');
+  await assertFails(setDoc(mine, publicProfile('alice', { name: 'x'.repeat(201) })));
+  await assertFails(setDoc(mine, publicProfile('alice', { birthCity: 42 })));
+  await assertSucceeds(setDoc(mine, publicProfile('alice', { name: 'x'.repeat(200) })));
+});
+
 // ---------- admins / stats ----------
 
 test('un utilisateur ne peut pas se promouvoir admin', async () => {
@@ -370,6 +396,21 @@ const join = (uid, eventId = 'e1', delta = 1) => {
 test('un jumeau présent dans l\'annuaire organise une rencontre', async () => {
   await seedTwins();
   await assertSucceeds(setDoc(doc(google('bob'), 'events/new'), eventData('bob')));
+});
+
+test('on ne peut pas se faire passer pour quelqu\'un d\'autre', async () => {
+  await seedTwins();
+  const db = google('alice'); // nom public : Alice
+  await assertFails(setDoc(doc(db, 'events/n1'), eventData('alice', { creatorName: 'Bob' })));
+  await assertSucceeds(setDoc(doc(db, 'events/n2'), eventData('alice', { creatorName: 'Alice' })));
+  const joinAs = (name) => {
+    const b = writeBatch(db);
+    b.set(doc(db, 'events/n2/attendees/alice'), { uid: 'alice', name, joinedAt: serverTimestamp() });
+    b.update(doc(db, 'events/n2'), { attendeeCount: increment(1) });
+    return b.commit();
+  };
+  await assertFails(joinAs('Bob'));
+  await assertSucceeds(joinAs('Alice'));
 });
 
 test('rencontre invalide refusée (date passée, compteur, champ inconnu, autre jour)', async () => {

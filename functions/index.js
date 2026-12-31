@@ -35,6 +35,13 @@ exports.grantAdmin = functions.https.onCall(async (data, context) => {
       'Authentication required.'
     );
   }
+  // Comme dans firestore.rules : un mot de passe volé ne donne aucun droit.
+  if (context.auth.token.firebase?.sign_in_provider !== 'google.com') {
+    throw new functions.https.HttpsError(
+      'permission-denied',
+      'Google sign-in required.'
+    );
+  }
 
   const callerDoc = await db.collection('admins').doc(context.auth.uid).get();
   const caller = callerDoc.exists ? callerDoc.data() : null;

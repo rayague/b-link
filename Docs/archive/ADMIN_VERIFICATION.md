@@ -85,7 +85,7 @@ flutter analyze lib/screens/home_screen.dart
 ## 🔑 Credentials Configurés
 
 ```
-Email: rayague03@gmail.com
+Email: [adresse retirée]
 Mot de passe: [RETIRÉ — mot de passe révoqué]
 Rôle: super_admin
 Hash SHA-256: [hash retiré]
@@ -150,7 +150,7 @@ Message de succès s'affiche avec les credentials
 ### 5. Tester la connexion
 ```
 1. Déconnectez-vous de l'app
-2. Connectez-vous avec rayague03@gmail.com / [RETIRÉ — mot de passe révoqué]
+2. Connectez-vous avec [adresse retirée] / [RETIRÉ — mot de passe révoqué]
 3. Allez dans "Mon Profil"
 4. Bouton ORANGE ⚙️ visible
 5. Cliquez → Accès à AdminStatsScreen
@@ -245,7 +245,7 @@ Message de succès s'affiche avec les credentials
 
 4. **Test connexion:**
    - Déconnexion
-   - Connexion avec rayague03@gmail.com
+   - Connexion avec [adresse retirée]
    - Profil → Bouton orange visible
    - Clic → AdminStatsScreen s'ouvre
 

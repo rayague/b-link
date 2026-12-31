@@ -40,10 +40,12 @@ import 'providers/profile_provider.dart';
 import 'services/background_sync.dart';
 import 'widgets/consent_dialog.dart';
 import 'theme/app_theme.dart';
+import 'utils/quiet_logs.dart';
 import 'widgets/ui/components.dart';
 import 'widgets/ui/glass.dart';
 
 void main() async {
+  silenceLogsInRelease();
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await Firebase.initializeApp(
