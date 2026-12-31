@@ -409,3 +409,57 @@ class CardDivider extends StatelessWidget {
   Widget build(BuildContext context) =>
       const Divider(height: Space.s, indent: 52);
 }
+
+/// Une ligne qui se déplie sur place : la page reste courte, rien n'est
+/// perdu.
+class FoldRow extends StatefulWidget {
+  final IconData icon;
+  final String title;
+  final Widget child;
+  const FoldRow(
+      {super.key, required this.icon, required this.title, required this.child});
+
+  @override
+  State<FoldRow> createState() => _FoldRowState();
+}
+
+class _FoldRowState extends State<FoldRow> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final time = Duration(milliseconds: still ? 1 : 300);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          expanded: _open,
+          child: ActionRow(
+            icon: widget.icon,
+            title: widget.title,
+            onTap: () => setState(() => _open = !_open),
+            trailing: AnimatedRotation(
+              turns: _open ? 0.5 : 0,
+              duration: time,
+              curve: Curves.easeOutCubic,
+              child: Icon(Icons.expand_more_rounded,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: time,
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _open
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      Space.xs, Space.s, Space.xs, Space.l),
+                  child: widget.child)
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
+    );
+  }
+}

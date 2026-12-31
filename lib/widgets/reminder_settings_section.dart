@@ -149,7 +149,7 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
         ),
         Wrap(
           spacing: Space.s,
-          runSpacing: Space.s,
+          runSpacing: 0, // la zone d'appui des puces suffit
           children: [
             for (final o in kReminderOffsetsDisplay)
               FilterChip(

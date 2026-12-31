@@ -76,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final listed = later
         .skip(today.isEmpty ? 1 : 0)
         .where((u) => u.$2 <= _horizonDays)
-        .take(5)
+        .take(3)
         .toList();
     final firstName = profile?.givenName?.trim().isNotEmpty == true
         ? profile!.givenName!.trim()
@@ -138,11 +138,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: Space.m),
                     Reveal(index: 1, child: _BelatedCard(belated: belated)),
                   ],
-                  const SizedBox(height: Space.m),
-                  Reveal(
-                    index: 1,
-                    child: _StatsRow(contacts: contacts.contacts, now: now),
-                  ),
                   // À l'approche de son propre anniversaire.
                   const BirthdayMeetupCard(),
                   // Rechargé quand le jour change.
@@ -509,55 +504,6 @@ class _BelatedCard extends StatelessWidget {
   }
 }
 
-/// Trois chiffres utiles : contacts, anniversaires cette semaine, ce mois.
-class _StatsRow extends StatelessWidget {
-  final List<Contact> contacts;
-  final DateTime now;
-  const _StatsRow({required this.contacts, required this.now});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    var week = 0, month = 0;
-    for (final c in contacts) {
-      final birth = parseBirthDate(c.date);
-      if (birth == null) continue;
-      if (daysUntilBirthday(birth, now) < 7) week++;
-      if (birth.month == now.month) month++;
-    }
-    Widget stat(int value, String label) => Expanded(
-      child: GlassCard(
-        onTap: () => Navigator.of(context).pushNamed('/list'),
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.l,
-          vertical: Space.m,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CountUp(value, style: Theme.of(context).textTheme.titleLarge),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-    return Row(
-      children: [
-        stat(contacts.length, l10n.translate('statContacts')),
-        const SizedBox(width: Space.s),
-        stat(week, l10n.translate('statThisWeek')),
-        const SizedBox(width: Space.s),
-        stat(month, l10n.translate('statThisMonth')),
-      ],
-    );
-  }
-}
-
 class _UpcomingTile extends StatelessWidget {
   final Contact contact;
   final int days;
@@ -593,7 +539,6 @@ class _ExploreGrid extends StatelessWidget {
     Widget tile(
       IconData icon,
       String title,
-      String subtitle,
       String route, {
       Tone tone = Tone.primary,
     }) => GlassCard(
@@ -604,13 +549,6 @@ class _ExploreGrid extends StatelessWidget {
           IconBadge(icon, tone: tone),
           const SizedBox(height: Space.m),
           Text(title, style: t.titleSmall),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: t.bodySmall,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
         ],
       ),
     );
@@ -618,27 +556,23 @@ class _ExploreGrid extends StatelessWidget {
       tile(
         Icons.people_alt_outlined,
         l10n.translate('contacts'),
-        l10n.translate('exploreContactsDesc'),
         '/list',
       ),
       tile(
         Icons.public_rounded,
         l10n.translate('sameDay'),
-        l10n.translate('exploreSameDayDesc'),
         '/same-day',
         tone: Tone.accent,
       ),
       tile(
         Icons.wb_sunny_outlined,
         l10n.translate('myDay'),
-        l10n.translate('exploreMyDayDesc'),
         '/my-day',
         tone: Tone.accent,
       ),
       tile(
         Icons.blur_on_rounded,
         l10n.translate('constellation'),
-        l10n.translate('exploreConstellationDesc'),
         '/constellation',
       ),
     ];

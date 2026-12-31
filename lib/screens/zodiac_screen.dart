@@ -22,6 +22,9 @@ class ZodiacScreen extends StatefulWidget {
 }
 
 class _ZodiacScreenState extends State<ZodiacScreen> {
+  /// Le portrait entier, ou seulement son début.
+  bool _whole = false;
+
   @override
   void initState() {
     super.initState();
@@ -137,10 +140,22 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final (i, p) in portrait.portrait.indexed) ...[
+                  for (final (i, p) in portrait.portrait
+                      .take(_whole ? portrait.portrait.length : 1)
+                      .indexed) ...[
                     if (i > 0) const SizedBox(height: Space.l),
                     Text(p, style: t.bodyLarge?.copyWith(height: 1.65)),
                   ],
+                  if (!_whole && portrait.portrait.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.s),
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero),
+                        onPressed: () => setState(() => _whole = true),
+                        child: Text(l10n.translate('readMore')),
+                      ),
+                    ),
                 ],
               ),
             )),
@@ -194,9 +209,18 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
                 ],
               ),
             )),
-            SectionHeader(l10n.translate('zodiacGrowth')),
-            reveal(GlassCard(
-              child: Column(
+          ],
+          const SizedBox(height: Space.xl),
+          reveal(GlassCard(
+            padding: const EdgeInsets.symmetric(
+                horizontal: Space.m, vertical: Space.s),
+            child: Column(
+              children: [
+                if (portrait != null) ...[
+                  FoldRow(
+                    icon: Icons.spa_outlined,
+                    title: l10n.translate('zodiacGrowth'),
+                    child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final (i, g) in portrait.growth.indexed) ...[
@@ -215,11 +239,13 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
                   ],
                 ],
               ),
-            )),
-          ],
-          SectionHeader(l10n.translate('zodiacAffinities')),
-          reveal(GlassCard(
-            child: Column(
+                  ),
+                  const CardDivider(),
+                ],
+                FoldRow(
+                  icon: Icons.people_outline_rounded,
+                  title: l10n.translate('zodiacAffinities'),
+                  child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(l10n.translate('zodiacAffinitiesDesc'),
@@ -259,10 +285,12 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
                 ),
               ],
             ),
-          )),
-          SectionHeader(l10n.translate('zodiacTraits')),
-          reveal(GlassCard(
-            child: Wrap(
+                ),
+                const CardDivider(),
+                FoldRow(
+                  icon: Icons.label_outline_rounded,
+                  title: l10n.translate('zodiacTraits'),
+                  child: Wrap(
               spacing: Space.s,
               runSpacing: Space.s,
               children: [
@@ -270,36 +298,27 @@ class _ZodiacScreenState extends State<ZodiacScreen> {
                   Pill(trait, tone: Tone.primary),
               ],
             ),
-          )),
-          SectionHeader(l10n.translate('zodiacQuotes')),
-          for (final quote in ZodiacContent.quotes(id, lang)) ...[
-            reveal(GlassCard(
-              padding: const EdgeInsets.all(Space.l),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      width: 3,
-                      decoration: BoxDecoration(
-                        color: c.secondary,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(width: Space.l),
-                    Expanded(
-                      child: Text(
-                        quote,
-                        style: t.bodyLarge?.copyWith(
-                            fontStyle: FontStyle.italic, height: 1.6),
-                      ),
-                    ),
-                  ],
                 ),
-              ),
-            )),
-            const SizedBox(height: Space.s),
-          ],
+                const CardDivider(),
+                FoldRow(
+                  icon: Icons.format_quote_rounded,
+                  title: l10n.translate('zodiacQuotes'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (i, quote)
+                          in ZodiacContent.quotes(id, lang).indexed) ...[
+                        if (i > 0) const SizedBox(height: Space.l),
+                        Text(quote,
+                            style: t.bodyLarge?.copyWith(
+                                fontStyle: FontStyle.italic, height: 1.6)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )),
           const SizedBox(height: Space.l),
           Text(
             l10n.translate('zodiacDisclaimer'),

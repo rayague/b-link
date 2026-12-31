@@ -106,6 +106,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openReminders(WidgetTester tester) async {
+    await open(tester);
+    await tester.tap(find.text("Rappels d'anniversaire"));
+    await tester.pumpAndSettle();
+  }
+
   Brightness shown(WidgetTester tester) =>
       Theme.of(tester.element(find.byType(ListView).first)).brightness;
 
@@ -141,7 +147,7 @@ void main() {
 
   testWidgets('reminders: each choice is saved and rescheduled',
       (tester) async {
-    await open(tester);
+    await openReminders(tester);
     await tester.tap(find.text('1 semaine avant'));
     await tester.pumpAndSettle();
     expect((await ReminderSettings.load()).offsets, {0, 1, 7});
@@ -165,7 +171,7 @@ void main() {
   });
 
   testWidgets('reminder time: picked, shown and saved', (tester) async {
-    await open(tester);
+    await openReminders(tester);
     await tester.tap(find.text('Heure des rappels'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
@@ -220,6 +226,14 @@ void main() {
     }
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect((await prefs()).getString('user_profile_json'), isNotNull);
+  });
+
+  testWidgets('each long topic has its own page', (tester) async {
+    await open(tester);
+    expect(find.byType(FilterChip), findsNothing);
+    await tester.tap(find.text('Notifications de la communauté'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nouvelles rencontres'), findsOneWidget);
   });
 
   test('every page the app links to exists in hosting/', () {

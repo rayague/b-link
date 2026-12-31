@@ -1,7 +1,7 @@
 name: b_link
 description: "B-Link : retrouvez les personnes nées le même jour que vous et n'oubliez plus les anniversaires de vos proches."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: ^3.8.0
@@ -82,6 +82,7 @@ flutter:
     - assets/surprise/
   shaders:
     - shaders/earth.frag
+    - shaders/earth_backdrop.frag
 
 # Icône de l'app, générée depuis le logo (assets/logoApp.jpg recadré sur le
 # motif central). Régénérer : dart run flutter_launcher_icons

@@ -79,6 +79,7 @@ class _ConstellationScreenState extends State<ConstellationScreen>
     final l10n = AppLocalizations.of(context);
     final me = context.watch<ProfileProvider>().profile;
     return AppScaffold(
+      earth: false, // son ciel suffit
       title: Text(l10n.translate('constellation')),
       body: FutureBuilder<ConstellationStats?>(
         future: _stats,

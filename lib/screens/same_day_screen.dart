@@ -231,6 +231,7 @@ class _SameDayScreenState extends State<SameDayScreen> {
     final padding = AppScaffold.pagePadding(context);
 
     return AppScaffold(
+      earth: false, // un globe suffit
       title: Text(l10n.translate('sameDay')),
       actions: [
         if (me != null)
@@ -477,7 +478,9 @@ class _Header extends StatelessWidget {
           onSelected: enabled ? (_) => onScope(s) : null,
         );
 
-    return GlassCard(
+    return ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.card),
+        child: GlassCard(
       padding: const EdgeInsets.all(Space.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -498,9 +501,12 @@ class _Header extends StatelessWidget {
             onSelectionChanged: (s) => onPeriod(s.first),
           ),
           const SizedBox(height: Space.m),
-          Wrap(
+          // Une seule ligne, qui glisse jusqu'aux bords de la carte.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
             spacing: Space.s,
-            runSpacing: Space.s,
             children: [
               scopeChip(_Scope.world, l10n.translate('scopeWorld'), true),
               scopeChip(_Scope.country, l10n.translate('myCountry'), hasCountry,
@@ -524,6 +530,7 @@ class _Header extends StatelessWidget {
                 ),
             ],
           ),
+          ),
           if (picked != null) ...[
             const SizedBox(height: Space.s),
             Text(l10n.translate('areaFilterHint'), style: t.bodySmall),
@@ -534,20 +541,19 @@ class _Header extends StatelessWidget {
               style: t.bodySmall,
             ),
           ],
-          const SizedBox(height: Space.s),
+          const SizedBox(height: Space.xs),
           const Divider(),
           const SizedBox(height: Space.xs),
           ActionRow(
             icon: Icons.celebration_outlined,
             title: l10n.translate('meetupsButton'),
-            subtitle: l10n.translate('meetupsRowDesc'),
             tone: Tone.accent,
             onTap: () =>
                 Navigator.of(context).pushNamed(MeetupsScreen.routeName),
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -648,7 +654,7 @@ class _AreaSheet extends StatelessWidget {
           const SizedBox(height: Space.s),
           Wrap(
             spacing: Space.s,
-            runSpacing: Space.s,
+            runSpacing: 0, // la zone d'appui des puces suffit
             children: [
               for (final r in kRegions)
                 ChoiceChip(

@@ -137,7 +137,7 @@ class _CommunityAlertsSectionState extends State<CommunityAlertsSection> {
     final c = Theme.of(context).colorScheme;
     return Wrap(
       spacing: Space.s,
-      runSpacing: Space.s,
+      runSpacing: 0, // la zone d'appui des puces suffit
       children: [
         for (final alert in group)
           FilterChip(

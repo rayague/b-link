@@ -4,13 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../../theme/app_theme.dart';
+import '../globe/earth_backdrop.dart';
 
 /// Fond de page : teinte neutre et deux halos très doux (ardoise, or) qui
-/// donnent de la matière au verre posé dessus. Statique : rien n'est animé,
-/// rien n'est recalculé au défilement.
+/// donnent de la matière au verre posé dessus. En thème sombre, la Terre
+/// tourne lentement derrière ([EarthBackdrop]).
 class AmbientBackground extends StatelessWidget {
   final Widget child;
-  const AmbientBackground({super.key, required this.child});
+
+  /// La Terre qui tourne derrière la page, en thème sombre. À couper sur un
+  /// écran qui montre déjà un globe ou un ciel.
+  final bool earth;
+  const AmbientBackground({super.key, required this.child, this.earth = true});
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +48,8 @@ class AmbientBackground extends StatelessWidget {
               );
             }),
           ),
+          if (earth && Theme.of(context).brightness == Brightness.dark)
+            const EarthBackdrop(),
           child,
         ],
       ),
@@ -98,15 +105,20 @@ class GlassCard extends StatelessWidget {
     this.tint,
   });
 
+  static const _nightVeil = Color(0xB3121520);
+
   @override
   Widget build(BuildContext context) {
     final g = Glass.of(context);
     final radius = borderRadius ?? BorderRadius.circular(Radii.card);
     final isLight = Theme.of(context).brightness == Brightness.light;
+    // En sombre, la Terre passe derrière : le verre est plus dense, pour que
+    // le texte reste aussi lisible que sur un fond uni.
+    final fill = isLight ? g.fill : Color.alphaBlend(g.fill, _nightVeil);
     final base = tint == null
-        ? g.fill
+        ? fill
         : Color.alphaBlend(
-            tint!.withValues(alpha: isLight ? 0.14 : 0.08), g.fill);
+            tint!.withValues(alpha: isLight ? 0.14 : 0.08), fill);
 
     Widget surface = DecoratedBox(
       decoration: BoxDecoration(
@@ -255,6 +267,9 @@ class AppScaffold extends StatelessWidget {
   /// Barre d'action fixée en bas (bouton principal d'un écran de saisie).
   final Widget? bottomBar;
 
+  /// Voir [AmbientBackground.earth].
+  final bool earth;
+
   const AppScaffold({
     super.key,
     this.title,
@@ -264,6 +279,7 @@ class AppScaffold extends StatelessWidget {
     this.floatingActionButton,
     this.showAppBar = true,
     this.bottomBar,
+    this.earth = true,
   });
 
   /// Marges d'une page défilante : barre d'état + barre en verre en haut,
@@ -283,6 +299,7 @@ class AppScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AmbientBackground(
+      earth: earth,
       child: Scaffold(
         backgroundColor: Colors.transparent,
         extendBodyBehindAppBar: true,

@@ -1,4 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:b_link/l10n/app_localizations.dart';
 import 'package:b_link/l10n/zodiac_content.dart';
 import 'package:b_link/utils/zodiac.dart';
 import 'package:b_link/widgets/birth_insights_widget.dart';
@@ -7,6 +9,23 @@ void main() {
   final now = DateTime(2026, 10, 16);
   // 14 octobre 1990 : un dimanche.
   final birth = DateTime(1990, 10, 14);
+
+  testWidgets('one fact at a time, each within reach', (t) async {
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: const [AppLocalizationsDelegate()],
+      home: Scaffold(body: BirthInsightsWidget(birthDate: birth)),
+    ));
+    await t.pumpAndSettle();
+    final facts = birthInsights(birth, DateTime.now(), 'en');
+    for (final f in facts) {
+      await t.tap(find.byIcon(f.icon));
+      await t.pumpAndSettle();
+      expect(find.text(f.description), findsOneWidget);
+      for (final other in facts.where((o) => o != f)) {
+        expect(find.text(other.description), findsNothing);
+      }
+    }
+  });
 
   test('own profile speaks to the user, in each language', () {
     final fr = birthInsights(birth, now, 'fr');

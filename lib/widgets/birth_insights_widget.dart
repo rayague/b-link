@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
-import 'ui/components.dart';
 import 'ui/glass.dart';
 
 /// « Le saviez-vous ? » : des faits vérifiables sur une date de naissance.
@@ -14,7 +13,7 @@ import 'ui/glass.dart';
 /// de cette personne. Rien d'inventé : origine du nom du jour, saison
 /// astronomique (les deux hémisphères : l'app est mondiale), phase de la
 /// Lune calculée, génération selon le Pew Research Center, jours vécus.
-class BirthInsightsWidget extends StatelessWidget {
+class BirthInsightsWidget extends StatefulWidget {
   final DateTime birthDate;
   final String? birthTime;
   final String? birthPlace;
@@ -33,69 +32,89 @@ class BirthInsightsWidget extends StatelessWidget {
     this.personName,
   });
 
-  static const _header = {
-    'fr': (title: 'Le saviez-vous ?', subtitle: 'Des faits sur cette date de naissance'),
-    'en': (title: 'Did you know?', subtitle: 'Facts about this birth date'),
-  };
+  @override
+  State<BirthInsightsWidget> createState() => _BirthInsightsWidgetState();
+}
+
+class _BirthInsightsWidgetState extends State<BirthInsightsWidget> {
+  int _shown = 0;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final lang = AppLocalizations.of(context).locale.languageCode == 'fr'
-        ? 'fr'
-        : 'en';
-    final insights = birthInsights(birthDate, DateTime.now(), lang,
-        personName: personName, birthTime: birthTime);
-    final header = _header[lang]!;
+    final c = Theme.of(context).colorScheme;
+    final fr = AppLocalizations.of(context).locale.languageCode == 'fr';
+    final time = Duration(
+        milliseconds: MediaQuery.disableAnimationsOf(context) ? 1 : 260);
+    final insights = birthInsights(
+        widget.birthDate, DateTime.now(), fr ? 'fr' : 'en',
+        personName: widget.personName, birthTime: widget.birthTime);
+    final i = _shown.clamp(0, insights.length - 1);
+    final insight = insights[i];
 
-    return GlassCard(
-      padding: const EdgeInsets.all(Space.l),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const IconBadge(Icons.auto_awesome_outlined, tone: Tone.accent),
-              const SizedBox(width: Space.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(header.title, style: t.titleMedium),
-                    Text(header.subtitle, style: t.bodySmall),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          for (final insight in insights) ...[
-            const SizedBox(height: Space.m),
-            const Divider(),
-            const SizedBox(height: Space.m),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(insight.icon,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
-                const SizedBox(width: Space.m),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(insight.title, style: t.titleSmall),
-                      const SizedBox(height: 2),
-                      Text(insight.description,
-                          style: t.bodyMedium?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant)),
-                    ],
+    // Une anecdote à la fois : on touche un dessin pour lire la sienne.
+    Widget pick(int n) => Semantics(
+          button: true,
+          selected: n == i,
+          child: Tooltip(
+            message: insights[n].title,
+            child: InkResponse(
+              radius: 28,
+              onTap: () => setState(() => _shown = n),
+              child: SizedBox.square(
+                dimension: 48,
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: time,
+                    curve: Curves.easeOutCubic,
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: c.secondary.withValues(alpha: n == i ? 0.2 : 0),
+                    ),
+                    child: Icon(insights[n].icon,
+                        size: 20,
+                        color: n == i ? c.secondary : c.onSurfaceVariant),
                   ),
                 ),
-              ],
+              ),
             ),
-          ],
+          ),
+        );
+
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(fr ? 'Le saviez-vous ?' : 'Did you know?', style: t.titleMedium),
+          const SizedBox(height: Space.s),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [for (var n = 0; n < insights.length; n++) pick(n)],
+          ),
+          const SizedBox(height: Space.m),
+          AnimatedSize(
+            duration: time,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: time,
+              layoutBuilder: (now, before) => Stack(
+                  alignment: Alignment.topLeft, children: [...before, ?now]),
+              child: Column(
+                key: ValueKey(i),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(insight.title, style: t.titleSmall),
+                  const SizedBox(height: Space.xs),
+                  Text(insight.description,
+                      style:
+                          t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

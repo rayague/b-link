@@ -360,26 +360,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ],
-            SectionHeader(l10n.translate('personalInfo')),
-            _editing ? _infoForm() : _infoView(),
+            if (_editing) ...[
+              SectionHeader(l10n.translate('personalInfo')),
+              _infoForm(),
+            ] else
+              _infoView(),
             if (_editing) ...[
               SectionHeader(l10n.translate('privacySettings')),
               _privacy(),
             ],
-            SectionHeader(
-              l10n.translate('socialNetworks'),
-              actionLabel: _editing ? l10n.translate('add') : null,
-              onAction: _addSocialLink,
-            ),
-            GlassCard(
+            if (_editing || _socialLinks.isNotEmpty) ...[
+              SectionHeader(
+                l10n.translate('socialNetworks'),
+                actionLabel: _editing ? l10n.translate('add') : null,
+                onAction: _addSocialLink,
+              ),
+              GlassCard(
               padding: const EdgeInsets.symmetric(
                   horizontal: Space.m, vertical: Space.s),
               child: _socialLinks.isEmpty
                   ? Padding(
                       padding: const EdgeInsets.all(Space.m),
                       child: Text(
-                        l10n.translate(
-                            _editing ? 'noSocialAddHint' : 'noSocialYet'),
+                        l10n.translate('noSocialAddHint'),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color:
                                 Theme.of(context).colorScheme.onSurfaceVariant),
@@ -391,7 +394,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ? (k) => setState(() => _socialLinks.remove(k))
                           : null,
                     ),
-            ),
+              ),
+            ],
             if (_editing) ...[
               const SizedBox(height: Space.xl),
               FilledButton(
@@ -498,18 +502,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String? orNull(String s) => s.trim().isEmpty ? null : s.trim();
     final country = _countryCode == null ? null : Country.tryParse(_countryCode!);
     final rows = <Widget>[
-      InfoRow(
-          icon: Icons.person_outline_rounded,
-          label: l10n.translate('fullName'),
-          value: _name.text),
-      if (_birthDate != null)
+      // Le nom et la date de naissance sont déjà en haut de la page.
+      if (_birthTime != null)
         InfoRow(
-            icon: Icons.cake_outlined,
-            label: l10n.translate('birthDate'),
-            value: [
-              fullDateLabel(l10n, _birthDate!),
-              if (_birthTime != null) _birthTime!.format(context),
-            ].join(' · ')),
+            icon: Icons.schedule_rounded,
+            label: l10n.translate('birthTimeShort'),
+            value: _birthTime!.format(context)),
       if (orNull(_birthPlace.text) != null || orNull(_birthCountry.text) != null)
         InfoRow(
             icon: Icons.place_outlined,
@@ -531,7 +529,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             label: l10n.translate('countryOfResidence'),
             value: countryLabel(context, country)),
     ];
-    return GlassCard(
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.m),
+      child: GlassCard(
       padding:
           const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
       child: Column(
@@ -541,6 +542,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             row,
           ],
         ],
+      ),
       ),
     );
   }

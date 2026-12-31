@@ -21,8 +21,8 @@ import '../widgets/reminder_settings_section.dart';
 import '../widgets/ui/components.dart';
 import '../widgets/ui/glass.dart';
 
-/// Réglages, rangés par thème : apparence, rappels, confidentialité,
-/// partage. Le compte (déconnexion, suppression) est isolé tout en bas, en
+/// Réglages, rangés par thème : apparence, notifications, confidentialité,
+/// partage. Les plus longs ont leur propre page. Le compte (déconnexion, suppression) est isolé tout en bas, en
 /// rouge, et chaque action demande confirmation.
 class SettingsScreen extends StatefulWidget {
   static const routeName = '/settings';
@@ -38,6 +38,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     AnalyticsService().logScreenView(screenName: 'SettingsScreen');
   }
+
+  /// Chaque sujet a sa page : le menu tient sur un écran.
+  void _openPage(String titleKey, Widget section) =>
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (context) => AppScaffold(
+          title: Text(AppLocalizations.of(context).translate(titleKey)),
+          body: ListView(
+            padding: AppScaffold.pagePadding(context),
+            children: [GlassCard(child: section)],
+          ),
+        ),
+      ));
 
   @override
   Widget build(BuildContext context) {
@@ -91,26 +103,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          SectionHeader(l10n.translate('remindersTitle')),
-          const GlassCard(child: ReminderSettingsSection()),
-          SectionHeader(l10n.translate('communityAlerts')),
-          const GlassCard(child: CommunityAlertsSection()),
-          // B-Link partout dans le téléphone (Android).
-          if (PresenceService.supported) ...[
-            const SizedBox(height: Space.xl),
-            GlassCard(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: Space.m, vertical: Space.s),
-              child: ActionRow(
-                icon: Icons.auto_awesome_rounded,
-                title: l10n.translate('presenceTitle'),
-                subtitle: l10n.translate('presenceHeadline'),
-                tone: Tone.accent,
-                onTap: () =>
-                    Navigator.of(context).pushNamed(PresenceScreen.routeName),
-              ),
+          SectionHeader(l10n.translate('notificationsSection')),
+          GlassCard(
+            padding: const EdgeInsets.symmetric(
+                horizontal: Space.m, vertical: Space.s),
+            child: Column(
+              children: [
+                ActionRow(
+                  icon: Icons.schedule_rounded,
+                  title: l10n.translate('remindersTitle'),
+                  onTap: () => _openPage(
+                      'remindersTitle', const ReminderSettingsSection()),
+                ),
+                const CardDivider(),
+                ActionRow(
+                  icon: Icons.celebration_outlined,
+                  title: l10n.translate('communityAlerts'),
+                  onTap: () => _openPage(
+                      'communityAlerts', const CommunityAlertsSection()),
+                ),
+                // B-Link partout dans le téléphone (Android).
+                if (PresenceService.supported) ...[
+                  const CardDivider(),
+                  ActionRow(
+                    icon: Icons.auto_awesome_rounded,
+                    title: l10n.translate('presenceTitle'),
+                    onTap: () => Navigator.of(context)
+                        .pushNamed(PresenceScreen.routeName),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
           SectionHeader(l10n.translate('privacyAndSafety')),
           GlassCard(
             padding: const EdgeInsets.symmetric(
@@ -137,7 +161,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ActionRow(
                   icon: Icons.block_outlined,
                   title: l10n.translate('blockedProfiles'),
-                  subtitle: l10n.translate('blockedProfilesDesc'),
                   tone: Tone.neutral,
                   onTap: () => showBlockedProfilesSheet(context),
                 ),
@@ -152,14 +175,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          SectionHeader(l10n.translate('shareSection')),
+          const SizedBox(height: Space.xl),
           GlassCard(
             padding: const EdgeInsets.symmetric(
                 horizontal: Space.m, vertical: Space.s),
             child: ActionRow(
               icon: Icons.ios_share_rounded,
               title: l10n.translate('recommendApp'),
-              subtitle: l10n.translate('recommendAppDesc'),
               onTap: () => SharePlus.instance.share(ShareParams(
                 text: (profile == null
                         ? l10n.translate('shareDefaultText')
@@ -170,7 +192,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               )),
             ),
           ),
-          const SizedBox(height: Space.xxl),
+          SectionHeader(l10n.translate('account')),
           const _AccountZone(),
         ],
       ),
@@ -185,43 +207,24 @@ class _AccountZone extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
     return GlassCard(
-      tint: c.error,
-      padding: const EdgeInsets.all(Space.l),
+      tint: Theme.of(context).colorScheme.error,
+      padding:
+          const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(Icons.manage_accounts_outlined, color: c.error),
-              const SizedBox(width: Space.s),
-              Text(l10n.translate('account'),
-                  style: t.titleMedium?.copyWith(color: c.error)),
-            ],
+          ActionRow(
+            icon: Icons.logout_rounded,
+            title: l10n.translate('logout'),
+            tone: Tone.danger,
+            onTap: () => account.signOut(context),
           ),
-          const SizedBox(height: Space.xs),
-          Text(l10n.translate('accountZoneDesc'), style: t.bodySmall),
-          const SizedBox(height: Space.l),
-          OutlinedButton.icon(
-            onPressed: () => account.signOut(context),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: c.error,
-              side: BorderSide(color: c.error.withValues(alpha: 0.6)),
-            ),
-            icon: const Icon(Icons.logout_rounded, size: 20),
-            label: Text(l10n.translate('logout')),
-          ),
-          const SizedBox(height: Space.s),
-          FilledButton.icon(
-            onPressed: () => account.deleteAccount(context),
-            style: FilledButton.styleFrom(
-              backgroundColor: c.error,
-              foregroundColor: c.onError,
-            ),
-            icon: const Icon(Icons.delete_forever_outlined, size: 20),
-            label: Text(l10n.translate('deleteAccount')),
+          const CardDivider(),
+          ActionRow(
+            icon: Icons.delete_forever_outlined,
+            title: l10n.translate('deleteAccount'),
+            tone: Tone.danger,
+            onTap: () => account.deleteAccount(context),
           ),
         ],
       ),

@@ -113,6 +113,16 @@ class _MyDayScreenState extends State<MyDayScreen> {
 
     return AppScaffold(
       title: Text(l10n.translate('myDay')),
+      actions: [
+        IconButton(
+          tooltip: l10n.translate('shareMyDay'),
+          icon: const Icon(Icons.ios_share_rounded),
+          onPressed: () async {
+            final stats = await _stats?.catchError((_) => null);
+            if (context.mounted) _share(me, stats);
+          },
+        ),
+      ],
       body: FutureBuilder<ConstellationStats?>(
         future: _stats,
         builder: (context, statsSnap) {
@@ -160,25 +170,21 @@ class _MyDayScreenState extends State<MyDayScreen> {
               const SizedBox(height: Space.m),
               _FactsGrid(facts: [
                 (
-                  Icons.public_rounded,
                   '≈ ${_millions(l10n, worldTwins(birth))}',
                   l10n.translate('factWorldTwins'),
                 ),
                 if (appTwins != null)
                   (
-                    Icons.people_alt_outlined,
                     number.format(appTwins < 0 ? 0 : appTwins),
                     l10n.plural('factAppTwins', appTwins),
                   ),
                 if (lived != null)
                   (
-                    Icons.wb_sunny_outlined,
                     number.format(lived),
                     l10n.translate('factDaysLived'),
                   ),
                 if (lived != null)
                   (
-                    Icons.nightlight_outlined,
                     number.format(fullMoonsSeen(lived)),
                     l10n.translate('factFullMoons'),
                   ),
@@ -191,44 +197,12 @@ class _MyDayScreenState extends State<MyDayScreen> {
                   title: l10n
                       .translate('dayRank')
                       .replaceAll('{rank}', '${stats.rankOf(dayKey)}'),
-                  subtitle: l10n.translate('dayRankDesc'),
                   onTap: () =>
                       Navigator.of(context).pushNamed('/constellation'),
                 ),
               ],
-              const SizedBox(height: Space.l),
-              FilledButton.icon(
-                onPressed: () => _share(me, stats),
-                icon: const Icon(Icons.ios_share_rounded, size: 18),
-                label: Text(l10n.translate('shareMyDay')),
-              ),
               SectionHeader(l10n.translate('famousSameDay')),
               _FamousList(future: _famous),
-              SectionHeader(l10n.translate('yourZodiacSign'),
-                  actionLabel: l10n.translate('viewAll'),
-                  onAction: () => Navigator.of(context).pushNamed('/zodiac')),
-              GlassCard(
-                onTap: () => Navigator.of(context).pushNamed('/zodiac'),
-                child: Row(
-                  children: [
-                    const IconBadge(Icons.auto_awesome_outlined,
-                        tone: Tone.accent),
-                    const SizedBox(width: Space.m),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(ZodiacContent.name(sign, lang),
-                              style: t.titleSmall),
-                          Text(ZodiacContent.period(sign, lang),
-                              style: t.bodySmall),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded, color: c.onSurfaceVariant),
-                  ],
-                ),
-              ),
             ],
           );
         },
@@ -237,8 +211,9 @@ class _MyDayScreenState extends State<MyDayScreen> {
   }
 }
 
-typedef _Fact = (IconData, String, String);
+typedef _Fact = (String, String);
 
+/// Les chiffres du jour, dans une seule carte aérée.
 class _FactsGrid extends StatelessWidget {
   final List<_Fact> facts;
   const _FactsGrid({required this.facts});
@@ -246,37 +221,35 @@ class _FactsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    Widget cell(_Fact f) => GlassCard(
+    Widget cell(_Fact f) => Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconBadge(f.$1, size: 36),
-              const SizedBox(height: Space.m),
-              Text(f.$2, style: t.titleLarge),
+              Text(f.$1, style: t.titleLarge),
               const SizedBox(height: 2),
-              Text(f.$3, style: t.bodySmall),
+              Text(f.$2, style: t.bodySmall),
             ],
           ),
         );
-    return Column(
-      children: [
-        for (var i = 0; i < facts.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: Space.s),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    return GlassCard(
+      padding: const EdgeInsets.all(Space.xl),
+      child: Column(
+        children: [
+          for (var i = 0; i < facts.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: Space.xl),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: cell(facts[i])),
-                const SizedBox(width: Space.s),
-                Expanded(
-                    child: i + 1 < facts.length
-                        ? cell(facts[i + 1])
-                        : const SizedBox()),
+                cell(facts[i]),
+                const SizedBox(width: Space.l),
+                i + 1 < facts.length
+                    ? cell(facts[i + 1])
+                    : const Expanded(child: SizedBox()),
               ],
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -299,7 +272,7 @@ class _FamousList extends StatelessWidget {
                 height: 120, child: Center(child: CircularProgressIndicator())),
           );
         }
-        final list = snap.data ?? const <FamousBirth>[];
+        final list = (snap.data ?? const <FamousBirth>[]).take(5).toList();
         if (list.isEmpty) {
           return GlassCard(
             child: Text(l10n.translate('famousUnavailable'),
