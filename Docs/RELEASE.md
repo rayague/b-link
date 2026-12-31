@@ -1,86 +1,50 @@
-Release checklist for b_link
+# Publier B-Link
 
-This document lists the minimal steps to produce a production release (Firestore rules + Cloud Functions + Android/iOS builds).
+## 1. Vérifier
 
-Prerequisites
-- Firebase project created for production.
-- Owner/Editor access to the Firebase project to enable billing (Blaze) and deploy functions.
-- Firebase CLI installed and authenticated: `npm install -g firebase-tools` and `firebase login`
-- Flutter SDK installed locally and on PATH. Run `flutter doctor -v` and fix any issues (Visual Studio toolchain on Windows, Xcode on macOS for iOS builds).
+La CI (`.github/workflows/ci.yml`) rejoue tout à chaque pull request vers
+`main` : analyse, tests de l'app, des Cloud Functions, de la page surprise et
+des règles de sécurité. Rien ne se publie tant qu'elle n'est pas verte.
 
-1) Enable Blaze for the Firebase project
-- Console: https://console.firebase.google.com
-- Select the production project -> Billing / Upgrade to Blaze -> pick billing account
-
-2) Deploy Cloud Functions (normalizer)
-- Ensure you have the correct project id (e.g., `my-prod-project`)
-- From repository root:
-
-```cmd
-set GCLOUD_PROJECT=my-prod-project
-firebase deploy --only functions --project my-prod-project
-```
-
-Note: Functions run on Node 22 (`functions/package.json`).
-
-3) Deploy Firestore rules (tighten create validation)
-- After functions are deployed and tested, update `firestore.rules` to the strict production variant (we keep `firestore.rules.prod` in the repo).
-- Deploy:
-
-```cmd
-firebase deploy --only firestore:rules --project my-prod-project
-```
-
-Rollback: to revert to previous rules, use `firestore.rules.bak` and deploy it:
-
-```cmd
-copy firestore.rules.bak firestore.rules
-firebase deploy --only firestore:rules --project my-prod-project
-```
-
-4) Run production smoke test (optional but recommended)
-- Use the headless Puppeteer smoke script (adjust the script config to point to your production project/web config).
-
-5) Build Android release (example)
-- Create or use an existing keystore and add signing config to `android/app/build.gradle` or CI secrets.
-- Build AAB:
-
-```cmd
-flutter build appbundle --release
-```
-
-- To locally sign when needed, follow standard Android keystore steps.
-
-6) Build iOS release
-- On macOS with Xcode installed, set up signing and run:
+## 2. Mettre en ligne Firebase
 
 ```bash
-flutter build ipa --release
+scripts/deploy_prod.sh b-link-3b2d5
 ```
 
-7) CI
-- The repository contains a GitHub Actions workflow `.github/workflows/ci.yml` that runs analyze, unit tests, and the emulator smoke test. Verify secrets are set and the workflow is active.
+Règles, index, Storage, Cloud Functions (Node 22) et site partent ensemble,
+**avant** l'app qui en dépend. Forfait Blaze obligatoire. Un nouvel index met
+quelques minutes à se construire.
 
-8) Build AAB via CI
+## 3. APK de test (GitHub)
 
- - A GitHub Actions workflow `.github/workflows/release.yml` is included to build an unsigned Android App Bundle (AAB) and upload it as a workflow artifact.
- - If you want the AAB signed in CI, add these repository secrets:
-	 - `ANDROID_KEYSTORE_BASE64` — base64-encoded keystore file
-	 - `ANDROID_KEYSTORE_PASSWORD`
-	 - `ANDROID_KEY_ALIAS`
-	 - `ANDROID_KEY_PASSWORD`
+1. Augmenter `version` dans `pubspec.yaml` (`1.0.0+2` : le nombre après le `+`
+   doit toujours grandir).
+2. `flutter build apk --release`
+3. Créer une Release GitHub (préversion) avec l'APK et son empreinte SHA-256.
 
- - To trigger the release build manually, go to Actions → Release Build (Android AAB) → Run workflow, or push a tag like `v1.0.0`.
+Sans `android/key.properties`, l'APK est signé avec la clé de développement :
+bon pour tester, refusé par le Play Store. Il faudra le désinstaller avant
+d'installer la version du Play Store.
 
-Notes about signing:
- - The workflow demonstrates a simple jarsigner step for demonstration; for Play Store uploads you can also upload an unsigned AAB and let Google Play App Signing manage the key (recommended if you don't want to store signing keys in CI).
- - If you prefer me to wire full Play Console deployment steps, provide the necessary service account and I can extend the workflow.
+## 4. Play Store
 
-Notes & caveats
-- Cloud Functions deployment requires Blaze (artifact registry & cloudbuild). Enabling Blaze may incur costs.
-- If you cannot enable Blaze, you can validate and run functions locally with the Firebase emulator before deploying rules; however, the production rules should only be hardened after normalizer is deployed.
+1. Créer la clé de publication ([Android.md](Android.md)). Elle ne va jamais
+   dans le dépôt.
+2. Ajouter ses empreintes SHA-1 et SHA-256 dans Firebase, puis celles de la
+   clé de signature Google Play : sans elles, la connexion Google échoue.
+3. `flutter build appbundle --release`, ou pousser une étiquette `v…` : le
+   workflow `release.yml` construit l'AAB (signé si les secrets
+   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`
+   et `ANDROID_KEY_PASSWORD` existent).
+4. Envoyer l'AAB dans la Play Console.
 
-If you want, I can:
-- Deploy the functions and rules once you confirm Blaze is enabled and provide the production project id.
-- Prepare signed builds if you provide keystore / signing credentials.
-- Finalize background sync native wiring (WorkManager/BGTask) before release (extra work).
+## 5. Page de connexion Google
+
+Google affiche le nom de l'app réglé dans Google Cloud : **Google Auth
+Platform → Branding**. Tant qu'il n'est pas rempli puis validé par Google, la
+page peut montrer `b-link-3b2d5.firebaseapp.com` à la place de « B-Link ».
+
+## iOS
+
+Voir [iOS.md](iOS.md).

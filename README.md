@@ -6,6 +6,10 @@ jamais l'anniversaire de vos proches.**
 Application mobile **Flutter** (Android, iOS) avec **Firebase**. Interface en
 français et en anglais, thèmes clair et sombre.
 
+**[Télécharger l'APK de test (Android)](https://github.com/rayague/b-link/releases)** ·
+[Site](https://b-link-3b2d5.web.app) ·
+[Confidentialité](https://b-link-3b2d5.web.app/privacy)
+
 <p>
   <img src="Docs/screenshots/home_light.png" width="200" alt="Accueil">
   <img src="Docs/screenshots/constellation_dark.png" width="200" alt="Constellation">
@@ -54,10 +58,28 @@ français et en anglais, thèmes clair et sombre.
 | **Constellation** | Chaque jour de l'année est une étoile, d'autant plus brillante que des membres y sont nés : jours les plus fêtés, homonymes, prénoms les plus portés. |
 | **Rencontres** | Votre **cercle d'anniversaire** en relief (même jour, même semaine, même mois), dans votre ville, votre pays ou **en ligne**. Des idées prêtes à lancer, une notification quand une rencontre s'organise près de vous, le choix « ouvert à tous » ou « 18 ans et plus », et un rappel de sécurité avant chaque inscription. |
 
+### Thème sombre
+
+La Terre tourne lentement derrière chaque écran, éclairée comme elle l'est à
+cet instant : la nuit, les villes, un mince croissant de jour. Une seule image
+est calculée pour toute l'app, 30 fois par seconde au plus ; elle s'arrête
+quand l'app est masquée, si le téléphone demande moins d'animations, ou s'il
+peine à suivre.
+
+<p>
+  <img src="Docs/screenshots/home_dark.png" width="200" alt="Accueil, thème sombre">
+  <img src="Docs/screenshots/auth_dark.png" width="200" alt="Connexion">
+  <img src="Docs/screenshots/import_dark.png" width="200" alt="Import des contacts">
+</p>
+
 ### Confiance
 
 - Profil **privé par défaut** ; chaque information publique est choisie une à
   une ; annuaire réservé aux **16 ans et plus**.
+- Connexion **Google uniquement** : aucun mot de passe à retenir ni à voler ;
+  les règles de la base refusent tout autre type de compte.
+- Chacun choisit de quelles rencontres être prévenu (même jour, même semaine,
+  même mois, dans sa ville ou en ligne).
 - Signalement et blocage ; masquage automatique après 3 signalements
   distincts ; écran de modération pour les admins.
 - Statistiques d'utilisation **seulement avec consentement**, jamais reliées
@@ -101,8 +123,8 @@ Captures générées par le banc de tests, avec des données d'exemple.
 | Élément | État |
 |---|---|
 | Application Android | ✅ Compile en release, connexion Google configurée (clé de développement) |
-| Règles Firestore et Storage, index | ✅ Déployés · ⏳ mise à jour « filtre par continent » à déployer avant la nouvelle version |
-| Cloud Functions (9) | ✅ Déployées, nettoyage automatique des images activé |
+| Règles Firestore et Storage, index | ✅ Déployés |
+| Cloud Functions (10) | ✅ Déployées, nettoyage automatique des images activé |
 | Site (accueil, **surprises**, confidentialité, suppression de compte) | ✅ En ligne : <https://b-link-3b2d5.web.app>. Reste à indiquer le nom de l'éditeur et une adresse de contact |
 | Clé de publication Android | ⏳ À créer, puis ses empreintes à ajouter dans Firebase |
 | Google Play | ⏳ Ajouter l'empreinte de la clé de signature Google Play dans Firebase |
@@ -180,7 +202,7 @@ Règles de sécurité : [`firestore.rules`](firestore.rules) et
 
 [`functions/index.js`](functions/index.js) (Node 22) : nettoyage complet à la
 suppression d'un compte, masquage par signalements, notifications « nouveau
-jumeau » et « vœu reçu », recalcul de la constellation toutes les 6 heures.
+jumeau », « vœu reçu » et « rencontre organisée », recalcul de la constellation toutes les 6 heures.
 
 ### Application (`lib/`)
 
