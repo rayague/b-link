@@ -1,7 +1,7 @@
 name: b_link
 description: "B-Link : retrouvez les personnes nées le même jour que vous et n'oubliez plus les anniversaires de vos proches."
 publish_to: 'none'
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ^3.8.0
